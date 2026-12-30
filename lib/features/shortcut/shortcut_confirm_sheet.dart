@@ -80,7 +80,7 @@ class _ShortcutConfirmDialogState
 
     final tier = MagnitudeScaleEngine.computeSensoryTier(
       widget.link.amountCents,
-      monthlyBudgetCents: prefs?.defaultMonthlyBudgetCents ?? 600000,
+      monthlyBudgetCents: prefs?.defaultMonthlyBudgetCents ?? 0,
     );
     await MagnitudeHapticsService.instance.triggerCommit(
       tier,

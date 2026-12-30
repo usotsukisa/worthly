@@ -29,7 +29,9 @@ class _LedgerScreenState extends ConsumerState<LedgerScreen> {
     final allTxs = ref.watch(transactionsStreamProvider).value ?? [];
     final categories = ref.watch(categoriesStreamProvider).value ?? [];
     final prefs = ref.watch(preferencesStreamProvider).value;
-    final budgetCents = prefs?.defaultMonthlyBudgetCents ?? 600000;
+    final budgetCents = prefs?.defaultMonthlyBudgetCents ?? 0;
+    final hasSampleData =
+        allTxs.any((t) => t.id == AppDatabase.sampleSeedTransactionId);
 
     final catMap = {for (final cat in categories) cat.id: cat};
     final monthTxs = allTxs.where((t) {
@@ -75,6 +77,43 @@ class _LedgerScreenState extends ConsumerState<LedgerScreen> {
     return ListView(
       padding: const EdgeInsets.fromLTRB(16, 8, 16, 108),
       children: [
+        if (hasSampleData) ...[
+          Container(
+            margin: const EdgeInsets.only(bottom: 10),
+            padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
+            decoration: BoxDecoration(
+              color: c.surface,
+              borderRadius: BorderRadius.circular(12),
+              border: Border.all(color: c.border),
+            ),
+            child: Row(
+              mainAxisAlignment: MainAxisAlignment.spaceBetween,
+              children: [
+                Text(
+                  '当前为体验示例数据',
+                  style: TextStyle(fontSize: 12, color: c.textSecondary),
+                ),
+                InkWell(
+                  borderRadius: BorderRadius.circular(8),
+                  onTap: () => _confirmClearSampleData(context),
+                  child: Padding(
+                    padding:
+                        const EdgeInsets.symmetric(horizontal: 6, vertical: 2),
+                    child: Text(
+                      '清除示例',
+                      style: TextStyle(
+                        fontSize: 12,
+                        fontWeight: FontWeight.w600,
+                        color: c.brand,
+                      ),
+                    ),
+                  ),
+                ),
+              ],
+            ),
+          ),
+        ],
+
         // Borderless Month Header + Inline List/Area Toggle
         Row(
           mainAxisAlignment: MainAxisAlignment.spaceBetween,
@@ -188,7 +227,7 @@ class _LedgerScreenState extends ConsumerState<LedgerScreen> {
         ),
         const SizedBox(height: 10),
 
-        // Single Clean Meta Line: Tappable Budget + In-Place Avoidable Filter
+        // Single Clean Meta Line: Optional Budget + In-Place Avoidable Filter
         Row(
           mainAxisAlignment: MainAxisAlignment.spaceBetween,
           children: [
@@ -206,12 +245,12 @@ class _LedgerScreenState extends ConsumerState<LedgerScreen> {
                       ? (remainCents >= 0
                           ? '预算余 ${formatMoneyPlain(remainCents)} ›'
                           : '超预算 ${formatMoneyPlain(-remainCents)} ›')
-                      : '设预算 ›',
+                      : '月度预算（可选） ›',
                   style: TextStyle(
                     fontSize: 12,
-                    color: (budgetCents > 0 && remainCents < 0)
-                        ? c.avoidable
-                        : c.textSecondary,
+                    color: budgetCents <= 0
+                        ? c.textTertiary
+                        : (remainCents < 0 ? c.avoidable : c.textSecondary),
                     fontFeatures: const [FontFeature.tabularFigures()],
                   ),
                 ),
@@ -276,20 +315,74 @@ class _LedgerScreenState extends ConsumerState<LedgerScreen> {
           )
         else if (visibleTxs.isEmpty)
           Container(
-            padding: const EdgeInsets.symmetric(vertical: 48),
+            padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 44),
             decoration: BoxDecoration(
               color: c.surface,
               borderRadius: BorderRadius.circular(18),
+              border: Border.all(color: c.border),
             ),
             alignment: Alignment.center,
-            child: Text(
-              '本月暂无记录',
-              style: TextStyle(fontSize: 13, color: c.textTertiary),
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                Text(
+                  '本月暂无记录',
+                  style: TextStyle(
+                    fontSize: 13.5,
+                    fontWeight: FontWeight.w500,
+                    color: c.textSecondary,
+                  ),
+                ),
+                const SizedBox(height: 6),
+                Text(
+                  '点底部 + 记一笔，或在「我的」导入微信 / 支付宝账单',
+                  textAlign: TextAlign.center,
+                  style: TextStyle(fontSize: 12, color: c.textTertiary),
+                ),
+              ],
             ),
           )
         else
           ..._buildDayGroups(context, visibleTxs, catMap, budgetCents),
       ],
+    );
+  }
+
+  Future<void> _confirmClearSampleData(BuildContext context) async {
+    final messenger = ScaffoldMessenger.of(context);
+    final ok = await showDialog<bool>(
+      context: context,
+      builder: (ctx) {
+        final c = ctx.colors;
+        return AlertDialog(
+          backgroundColor: c.surface,
+          title: Text('清除体验示例数据',
+              style: TextStyle(fontSize: 16, color: c.textPrimary)),
+          content: Text(
+            '将清空当前示例账单、定期规则与示例心愿，恢复干净的空白账本。',
+            style: TextStyle(fontSize: 13, color: c.textSecondary),
+          ),
+          actions: [
+            TextButton(
+              onPressed: () => Navigator.of(ctx).pop(false),
+              child: Text('取消', style: TextStyle(color: c.textSecondary)),
+            ),
+            TextButton(
+              onPressed: () => Navigator.of(ctx).pop(true),
+              child: Text('清除并开始', style: TextStyle(color: c.brand)),
+            ),
+          ],
+        );
+      },
+    );
+    if (ok != true) return;
+    await ref.read(databaseProvider).clearAllUserData(resetBudget: true);
+    if (!mounted) return;
+    messenger.showSnackBar(
+      const SnackBar(
+        content: Text('已清除示例数据'),
+        duration: Duration(milliseconds: 1400),
+      ),
     );
   }
 

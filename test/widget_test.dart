@@ -13,6 +13,7 @@ void main() {
       (tester) async {
     final db = AppDatabase(NativeDatabase.memory());
     await db.ensureInitialized(seedDemoIfEmpty: true);
+    await db.updatePreferences(onboardingCompleted: true);
 
     await tester.pumpWidget(
       ProviderScope(
@@ -21,6 +22,10 @@ void main() {
       ),
     );
     await tester.pumpAndSettle();
+
+    // Sample banner visible when demo dataset is loaded
+    expect(find.text('当前为体验示例数据'), findsOneWidget);
+    expect(find.text('清除示例'), findsOneWidget);
 
     // 4 clean bottom nav tabs exist (no review homework tab)
     expect(find.text('账单'), findsOneWidget);
@@ -67,11 +72,11 @@ void main() {
     await db.close();
   });
 
-  testWidgets('Phase 2 end-to-end: 2-step onboarding and shortcut confirmation',
+  testWidgets(
+      'Fresh install starts clean with optional unset budget and shortcut flow',
       (tester) async {
     final db = AppDatabase(NativeDatabase.memory());
-    await db.ensureInitialized(seedDemoIfEmpty: false);
-    await db.updatePreferences(onboardingCompleted: false);
+    await db.ensureInitialized();
 
     await tester.pumpWidget(
       ProviderScope(
@@ -81,24 +86,26 @@ void main() {
     );
     await tester.pumpAndSettle();
 
-    // Step 1: Custom monthly budget
-    expect(find.text('设置月度预算'), findsOneWidget);
-    await tester.enterText(find.byType(TextField), '5500');
-    await tester.tap(find.text('下一步'));
+    // Fresh install shows single-screen initialization with blank ledger default
+    expect(find.text('空白账本开始'), findsOneWidget);
+    expect(find.text('载入体验示例'), findsOneWidget);
+    expect(find.text('暂不设置'), findsOneWidget);
+
+    // Start immediately without setting budget or picking sample wishes
+    await tester.tap(find.text('开始记账'));
     await tester.pumpAndSettle();
 
-    // Step 2: Wishlist template selection
-    expect(find.text('选 1~2 个想买的心愿'), findsOneWidget);
-    await tester.tap(find.text('开始使用'));
-    await tester.pumpAndSettle();
-
-    // Landed in main 4-tab shell with budget ¥5,500 and 1 active wish
+    // Landed in clean empty 4-tab shell with budget unset (0) and zero demo rows
     expect(find.text('账单'), findsOneWidget);
+    expect(find.text('本月暂无记录'), findsOneWidget);
+    expect(find.text('月度预算（可选） ›'), findsOneWidget);
+    expect(find.text('当前为体验示例数据'), findsNothing);
+
     final prefs = await db.getPreferences();
     expect(prefs?.onboardingCompleted, isTrue);
-    expect(prefs?.defaultMonthlyBudgetCents, 550000);
-    final wishes = await db.select(db.wishlistItems).get();
-    expect(wishes.length, 1);
+    expect(prefs?.defaultMonthlyBudgetCents, 0);
+    expect(await db.getActiveTransactions(), isEmpty);
+    expect(await db.select(db.wishlistItems).get(), isEmpty);
 
     // Open Settings -> 快捷指令 -> 模拟唤起 -> 确认入账
     await tester.tap(find.text('我的'));
@@ -115,6 +122,45 @@ void main() {
     final txs = await db.getActiveTransactions();
     expect(txs.any((t) => t.source == 'shortcut' && t.amountCents == 1850),
         isTrue);
+
+    await tester.pumpWidget(const SizedBox.shrink());
+    await tester.pumpAndSettle();
+    await db.close();
+  });
+
+  testWidgets('Sample demo initialization can be cleared in one tap',
+      (tester) async {
+    final db = AppDatabase(NativeDatabase.memory());
+    await db.ensureInitialized();
+
+    await tester.pumpWidget(
+      ProviderScope(
+        overrides: [databaseProvider.overrideWithValue(db)],
+        child: const WorthlyApp(),
+      ),
+    );
+    await tester.pumpAndSettle();
+
+    // Choose sample mode during initialization
+    await tester.tap(find.text('载入体验示例'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('载入示例并体验'));
+    await tester.pumpAndSettle();
+
+    expect(find.text('当前为体验示例数据'), findsOneWidget);
+    expect((await db.getActiveTransactions()).isNotEmpty, isTrue);
+
+    // Clear sample data via Ledger top banner
+    await tester.tap(find.text('清除示例'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('清除并开始'));
+    await tester.pumpAndSettle();
+
+    expect(find.text('当前为体验示例数据'), findsNothing);
+    expect(find.text('本月暂无记录'), findsOneWidget);
+    expect(await db.getActiveTransactions(), isEmpty);
+    expect(await db.select(db.recurringRules).get(), isEmpty);
+    expect(await db.select(db.wishlistItems).get(), isEmpty);
 
     await tester.pumpWidget(const SizedBox.shrink());
     await tester.pumpAndSettle();

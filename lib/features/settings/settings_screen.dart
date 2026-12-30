@@ -22,7 +22,7 @@ class SettingsScreen extends ConsumerWidget {
     final updateInfo = ref.watch(availableUpdateProvider);
     final db = ref.read(databaseProvider);
 
-    final budgetCents = prefs?.defaultMonthlyBudgetCents ?? 600000;
+    final budgetCents = prefs?.defaultMonthlyBudgetCents ?? 0;
     final launchToEntry = prefs?.launchToEntry ?? false;
     final hapticsEnabled = prefs?.hapticsEnabled ?? true;
     final themeMode = prefs?.themeMode ?? 'light';
@@ -176,7 +176,7 @@ class SettingsScreen extends ConsumerWidget {
         ),
         const SizedBox(height: 16),
 
-        // Import, Sync & Update Group
+        // Import, Sync, Update & Initialization Group
         Container(
           decoration: BoxDecoration(
             color: c.surface,
@@ -212,33 +212,95 @@ class SettingsScreen extends ConsumerWidget {
               ),
               Divider(height: 1, color: c.border),
               _SettingsNavRow(
-                label: '首次引导',
+                label: '重新初始化',
                 labelColor: c.textSecondary,
-                trailing: '',
-                onTap: () =>
-                    db.updatePreferences(onboardingCompleted: false),
+                trailing: '清空数据',
+                trailingColor: c.textTertiary,
+                onTap: () => _confirmReinitialize(context, ref),
               ),
               Divider(height: 1, color: c.border),
               _SettingsNavRow(
-                label: '重置示例数据',
+                label: '载入体验示例',
                 labelColor: c.textSecondary,
                 trailing: '',
-                onTap: () async {
-                  await db.seedSampleDataset();
-                  await db.syncDueRecurringTransactions();
-                  if (!context.mounted) return;
-                  ScaffoldMessenger.of(context).showSnackBar(
-                    const SnackBar(
-                      content: Text('已重置示例数据'),
-                      duration: Duration(milliseconds: 1300),
-                    ),
-                  );
-                },
+                onTap: () => _confirmLoadSample(context, ref),
               ),
             ],
           ),
         ),
       ],
+    );
+  }
+
+  Future<void> _confirmReinitialize(BuildContext context, WidgetRef ref) async {
+    final ok = await showDialog<bool>(
+      context: context,
+      builder: (ctx) {
+        final c = ctx.colors;
+        return AlertDialog(
+          backgroundColor: c.surface,
+          title: Text('清空数据并重新初始化',
+              style: TextStyle(fontSize: 16, color: c.textPrimary)),
+          content: Text(
+            '将清空全部本地账单、定期与心愿，并回到起始初始化页面（可选空白起步或体验示例）。建议如有重要账单先导出备份。',
+            style: TextStyle(fontSize: 13, color: c.textSecondary),
+          ),
+          actions: [
+            TextButton(
+              onPressed: () => Navigator.of(ctx).pop(false),
+              child: Text('取消', style: TextStyle(color: c.textSecondary)),
+            ),
+            TextButton(
+              onPressed: () => Navigator.of(ctx).pop(true),
+              child: Text('清空并初始化', style: TextStyle(color: c.avoidable)),
+            ),
+          ],
+        );
+      },
+    );
+    if (ok != true) return;
+    await ref.read(databaseProvider).clearAllUserData(
+          resetBudget: true,
+          resetOnboarding: true,
+        );
+  }
+
+  Future<void> _confirmLoadSample(BuildContext context, WidgetRef ref) async {
+    final messenger = ScaffoldMessenger.of(context);
+    final ok = await showDialog<bool>(
+      context: context,
+      builder: (ctx) {
+        final c = ctx.colors;
+        return AlertDialog(
+          backgroundColor: c.surface,
+          title: Text('载入体验示例',
+              style: TextStyle(fontSize: 16, color: c.textPrimary)),
+          content: Text(
+            '将用体验示例替换当前本地账单、定期规则与心愿，便于预览比例尺与统计效果（后续可随时一键清除）。',
+            style: TextStyle(fontSize: 13, color: c.textSecondary),
+          ),
+          actions: [
+            TextButton(
+              onPressed: () => Navigator.of(ctx).pop(false),
+              child: Text('取消', style: TextStyle(color: c.textSecondary)),
+            ),
+            TextButton(
+              onPressed: () => Navigator.of(ctx).pop(true),
+              child: Text('载入示例', style: TextStyle(color: c.brand)),
+            ),
+          ],
+        );
+      },
+    );
+    if (ok != true) return;
+    final db = ref.read(databaseProvider);
+    await db.seedSampleDataset();
+    await db.syncDueRecurringTransactions();
+    messenger.showSnackBar(
+      const SnackBar(
+        content: Text('已载入体验示例，可在账单顶部随时一键清除'),
+        duration: Duration(milliseconds: 1600),
+      ),
     );
   }
 }

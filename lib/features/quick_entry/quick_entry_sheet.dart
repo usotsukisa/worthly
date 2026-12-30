@@ -58,8 +58,7 @@ class _QuickEntrySheetState extends ConsumerState<_QuickEntrySheet> {
   }
 
   int get _monthlyBudgetCents =>
-      ref.read(preferencesStreamProvider).value?.defaultMonthlyBudgetCents ??
-      600000;
+      ref.read(preferencesStreamProvider).value?.defaultMonthlyBudgetCents ?? 0;
 
   bool get _hapticsEnabled =>
       ref.read(preferencesStreamProvider).value?.hapticsEnabled ?? true;
@@ -194,7 +193,7 @@ class _QuickEntrySheetState extends ConsumerState<_QuickEntrySheet> {
     final c = context.colors;
     final categories = ref.watch(categoriesStreamProvider).value ?? [];
     final prefs = ref.watch(preferencesStreamProvider).value;
-    final budgetCents = prefs?.defaultMonthlyBudgetCents ?? 600000;
+    final budgetCents = prefs?.defaultMonthlyBudgetCents ?? 0;
 
     final filteredCats = categories.where((e) => e.type == _txType).toList();
     if (filteredCats.isNotEmpty &&

@@ -2876,7 +2876,7 @@ class $UserPreferencesTable extends UserPreferences
         false,
         type: DriftSqlType.int,
         requiredDuringInsert: false,
-        defaultValue: const Constant(600000),
+        defaultValue: const Constant(0),
       );
   static const VerificationMeta _hapticsEnabledMeta = const VerificationMeta(
     'hapticsEnabled',
@@ -2944,7 +2944,7 @@ class $UserPreferencesTable extends UserPreferences
     defaultConstraints: GeneratedColumn.constraintIsAlways(
       'CHECK ("onboarding_completed" IN (0, 1))',
     ),
-    defaultValue: const Constant(true),
+    defaultValue: const Constant(false),
   );
   static const VerificationMeta _ignoredUpdateVersionMeta =
       const VerificationMeta('ignoredUpdateVersion');

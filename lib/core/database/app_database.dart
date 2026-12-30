@@ -106,7 +106,7 @@ class WishlistItems extends Table {
 class UserPreferences extends Table {
   IntColumn get id => integer()();
   IntColumn get defaultMonthlyBudgetCents =>
-      integer().withDefault(const Constant(600000))();
+      integer().withDefault(const Constant(0))();
   BoolColumn get hapticsEnabled =>
       boolean().withDefault(const Constant(true))();
   BoolColumn get launchToEntry =>
@@ -116,7 +116,7 @@ class UserPreferences extends Table {
   TextColumn get themeMode => text().withDefault(const Constant('light'))();
   TextColumn get currencySymbol => text().withDefault(const Constant('¥'))();
   BoolColumn get onboardingCompleted =>
-      boolean().withDefault(const Constant(true))();
+      boolean().withDefault(const Constant(false))();
   TextColumn get ignoredUpdateVersion =>
       text().withDefault(const Constant(''))();
   IntColumn get lastUpdateCheckAt => integer().nullable()();
@@ -239,7 +239,9 @@ class AppDatabase extends _$AppDatabase {
   // BOOTSTRAP & SEED DATA
   // ---------------------------------------------------------------------------
 
-  Future<void> ensureInitialized({bool seedDemoIfEmpty = true}) async {
+  static const String sampleSeedTransactionId = 'tx_seed_halo';
+
+  Future<void> ensureInitialized({bool seedDemoIfEmpty = false}) async {
     final nowMs = DateTime.now().millisecondsSinceEpoch;
     final existingPrefs =
         await (select(userPreferences)..where((t) => t.id.equals(1)))
@@ -393,7 +395,7 @@ class AppDatabase extends _$AppDatabase {
       });
 
       // Wishlist items
-      const haloTxId = 'tx_seed_halo';
+      const haloTxId = sampleSeedTransactionId;
       await batch((b) {
         b.insertAll(wishlistItems, [
           WishlistItemsCompanion.insert(
@@ -1281,7 +1283,10 @@ class AppDatabase extends _$AppDatabase {
         .go();
   }
 
-  Future<void> clearAllUserData() async {
+  Future<void> clearAllUserData({
+    bool resetBudget = false,
+    bool resetOnboarding = false,
+  }) async {
     final nowMs = DateTime.now().millisecondsSinceEpoch;
     await transaction(() async {
       await delete(transactions).go();
@@ -1295,6 +1300,17 @@ class AppDatabase extends _$AppDatabase {
           updatedAt: Value(nowMs),
         ),
       );
+      if (resetBudget || resetOnboarding) {
+        await (update(userPreferences)..where((t) => t.id.equals(1))).write(
+          UserPreferencesCompanion(
+            defaultMonthlyBudgetCents:
+                resetBudget ? const Value(0) : const Value.absent(),
+            onboardingCompleted:
+                resetOnboarding ? const Value(false) : const Value.absent(),
+            updatedAt: Value(nowMs),
+          ),
+        );
+      }
     });
   }
 

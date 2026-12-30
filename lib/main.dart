@@ -7,7 +7,7 @@ import 'providers/app_providers.dart';
 Future<void> main() async {
   WidgetsFlutterBinding.ensureInitialized();
   final db = AppDatabase();
-  await db.ensureInitialized(seedDemoIfEmpty: true);
+  await db.ensureInitialized(seedDemoIfEmpty: false);
 
   runApp(
     ProviderScope(

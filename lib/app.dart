@@ -22,13 +22,24 @@ class WorthlyApp extends ConsumerWidget {
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
-    final prefs = ref.watch(preferencesStreamProvider).value;
+    final prefsAsync = ref.watch(preferencesStreamProvider);
+    final prefs = prefsAsync.value;
     final themeMode = switch (prefs?.themeMode) {
       'dark' => ThemeMode.dark,
       'system' => ThemeMode.system,
       _ => ThemeMode.light,
     };
-    final showOnboarding = prefs != null && !prefs.onboardingCompleted;
+
+    Widget home;
+    if (prefs == null) {
+      home = Builder(
+        builder: (ctx) => Scaffold(backgroundColor: ctx.colors.canvas),
+      );
+    } else if (!prefs.onboardingCompleted) {
+      home = const OnboardingScreen();
+    } else {
+      home = const _WorthlyShell();
+    }
 
     return MaterialApp(
       title: 'Worthly 衡值',
@@ -36,7 +47,7 @@ class WorthlyApp extends ConsumerWidget {
       theme: WorthlyTheme.light(),
       darkTheme: WorthlyTheme.dark(),
       themeMode: themeMode,
-      home: showOnboarding ? const OnboardingScreen() : const _WorthlyShell(),
+      home: home,
     );
   }
 }
