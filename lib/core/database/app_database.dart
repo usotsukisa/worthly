@@ -117,6 +117,10 @@ class UserPreferences extends Table {
   TextColumn get currencySymbol => text().withDefault(const Constant('¥'))();
   BoolColumn get onboardingCompleted =>
       boolean().withDefault(const Constant(true))();
+  TextColumn get ignoredUpdateVersion =>
+      text().withDefault(const Constant(''))();
+  IntColumn get lastUpdateCheckAt => integer().nullable()();
+  TextColumn get updateFeedUrl => text().withDefault(const Constant(''))();
   IntColumn get updatedAt => integer()();
 
   @override
@@ -178,7 +182,7 @@ class AppDatabase extends _$AppDatabase {
       : super(executor ?? driftDatabase(name: 'worthly_local_db'));
 
   @override
-  int get schemaVersion => 3;
+  int get schemaVersion => 4;
 
   @override
   MigrationStrategy get migration => MigrationStrategy(
@@ -194,6 +198,13 @@ class AppDatabase extends _$AppDatabase {
           }
           if (from < 3) {
             await m.createTable(syncMetadata);
+          }
+          if (from < 4) {
+            await m.addColumn(
+                userPreferences, userPreferences.ignoredUpdateVersion);
+            await m.addColumn(
+                userPreferences, userPreferences.lastUpdateCheckAt);
+            await m.addColumn(userPreferences, userPreferences.updateFeedUrl);
           }
         },
       );
@@ -1173,6 +1184,9 @@ class AppDatabase extends _$AppDatabase {
     bool? launchToEntry,
     String? themeMode,
     bool? onboardingCompleted,
+    String? ignoredUpdateVersion,
+    int? lastUpdateCheckAt,
+    String? updateFeedUrl,
   }) async {
     final nowMs = DateTime.now().millisecondsSinceEpoch;
     await (update(userPreferences)..where((t) => t.id.equals(1))).write(
@@ -1190,6 +1204,15 @@ class AppDatabase extends _$AppDatabase {
             themeMode != null ? Value(themeMode) : const Value.absent(),
         onboardingCompleted: onboardingCompleted != null
             ? Value(onboardingCompleted)
+            : const Value.absent(),
+        ignoredUpdateVersion: ignoredUpdateVersion != null
+            ? Value(ignoredUpdateVersion)
+            : const Value.absent(),
+        lastUpdateCheckAt: lastUpdateCheckAt != null
+            ? Value(lastUpdateCheckAt)
+            : const Value.absent(),
+        updateFeedUrl: updateFeedUrl != null
+            ? Value(updateFeedUrl)
             : const Value.absent(),
         updatedAt: Value(nowMs),
       ),

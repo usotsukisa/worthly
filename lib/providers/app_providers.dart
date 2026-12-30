@@ -1,6 +1,7 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../core/database/app_database.dart';
 import '../core/utils/date_utils.dart';
+import '../features/app_update/app_update_service.dart';
 
 /// Single local-first database instance; can be overridden with in-memory DB in tests.
 final databaseProvider = Provider<AppDatabase>((ref) {
@@ -60,4 +61,18 @@ class ActiveTabNotifier extends Notifier<int> {
 
 final activeTabProvider = NotifierProvider<ActiveTabNotifier, int>(
   ActiveTabNotifier.new,
+);
+
+class AvailableUpdateNotifier extends Notifier<UpdateCheckResult?> {
+  @override
+  UpdateCheckResult? build() => null;
+
+  void setResult(UpdateCheckResult result) => state = result;
+
+  void clear() => state = null;
+}
+
+final availableUpdateProvider =
+    NotifierProvider<AvailableUpdateNotifier, UpdateCheckResult?>(
+  AvailableUpdateNotifier.new,
 );

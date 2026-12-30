@@ -1,9 +1,12 @@
 import 'dart:async';
+import 'dart:io';
 import 'package:app_links/app_links.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
+import 'package:package_info_plus/package_info_plus.dart';
 import 'core/theme/worthly_colors.dart';
 import 'core/theme/worthly_theme.dart';
+import 'features/app_update/app_update_service.dart';
 import 'features/insights/insights_screen.dart';
 import 'features/ledger/ledger_screen.dart';
 import 'features/onboarding/onboarding_screen.dart';
@@ -63,7 +66,43 @@ class _WorthlyShellState extends ConsumerState<_WorthlyShell>
           await showQuickEntrySheet(context);
         }
       }
+      unawaited(_silentUpdateCheck());
     });
+  }
+
+  Future<void> _silentUpdateCheck() async {
+    if (Platform.environment.containsKey('FLUTTER_TEST')) return;
+    try {
+      final db = ref.read(databaseProvider);
+      final prefs = await db.getPreferences();
+      if (!AppUpdateService.shouldAutoCheck(prefs?.lastUpdateCheckAt)) return;
+      final info = await PackageInfo.fromPlatform();
+      final feed = prefs?.updateFeedUrl.trim().isNotEmpty == true
+          ? prefs!.updateFeedUrl.trim()
+          : AppUpdateService.defaultFeedUrl;
+      final manifest = await AppUpdateService.fetchLatestManifest(feed);
+      await db.updatePreferences(
+        lastUpdateCheckAt: DateTime.now().millisecondsSinceEpoch,
+      );
+      if (manifest == null || !mounted) return;
+      final status = AppUpdateService.evaluate(
+        currentVersion: info.version,
+        manifest: manifest,
+        ignoredVersion: prefs?.ignoredUpdateVersion ?? '',
+      );
+      if (status == UpdateStatus.available ||
+          status == UpdateStatus.recommendedUpgrade) {
+        ref.read(availableUpdateProvider.notifier).setResult(
+              UpdateCheckResult(
+                currentVersion: info.version,
+                status: status,
+                manifest: manifest,
+              ),
+            );
+      }
+    } catch (_) {
+      // Strictly silent when offline or rate-limited.
+    }
   }
 
   @override

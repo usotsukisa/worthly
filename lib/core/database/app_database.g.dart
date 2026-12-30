@@ -2946,6 +2946,41 @@ class $UserPreferencesTable extends UserPreferences
     ),
     defaultValue: const Constant(true),
   );
+  static const VerificationMeta _ignoredUpdateVersionMeta =
+      const VerificationMeta('ignoredUpdateVersion');
+  @override
+  late final GeneratedColumn<String> ignoredUpdateVersion =
+      GeneratedColumn<String>(
+        'ignored_update_version',
+        aliasedName,
+        false,
+        type: DriftSqlType.string,
+        requiredDuringInsert: false,
+        defaultValue: const Constant(''),
+      );
+  static const VerificationMeta _lastUpdateCheckAtMeta = const VerificationMeta(
+    'lastUpdateCheckAt',
+  );
+  @override
+  late final GeneratedColumn<int> lastUpdateCheckAt = GeneratedColumn<int>(
+    'last_update_check_at',
+    aliasedName,
+    true,
+    type: DriftSqlType.int,
+    requiredDuringInsert: false,
+  );
+  static const VerificationMeta _updateFeedUrlMeta = const VerificationMeta(
+    'updateFeedUrl',
+  );
+  @override
+  late final GeneratedColumn<String> updateFeedUrl = GeneratedColumn<String>(
+    'update_feed_url',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: false,
+    defaultValue: const Constant(''),
+  );
   static const VerificationMeta _updatedAtMeta = const VerificationMeta(
     'updatedAt',
   );
@@ -2966,6 +3001,9 @@ class $UserPreferencesTable extends UserPreferences
     themeMode,
     currencySymbol,
     onboardingCompleted,
+    ignoredUpdateVersion,
+    lastUpdateCheckAt,
+    updateFeedUrl,
     updatedAt,
   ];
   @override
@@ -3034,6 +3072,33 @@ class $UserPreferencesTable extends UserPreferences
         ),
       );
     }
+    if (data.containsKey('ignored_update_version')) {
+      context.handle(
+        _ignoredUpdateVersionMeta,
+        ignoredUpdateVersion.isAcceptableOrUnknown(
+          data['ignored_update_version']!,
+          _ignoredUpdateVersionMeta,
+        ),
+      );
+    }
+    if (data.containsKey('last_update_check_at')) {
+      context.handle(
+        _lastUpdateCheckAtMeta,
+        lastUpdateCheckAt.isAcceptableOrUnknown(
+          data['last_update_check_at']!,
+          _lastUpdateCheckAtMeta,
+        ),
+      );
+    }
+    if (data.containsKey('update_feed_url')) {
+      context.handle(
+        _updateFeedUrlMeta,
+        updateFeedUrl.isAcceptableOrUnknown(
+          data['update_feed_url']!,
+          _updateFeedUrlMeta,
+        ),
+      );
+    }
     if (data.containsKey('updated_at')) {
       context.handle(
         _updatedAtMeta,
@@ -3079,6 +3144,18 @@ class $UserPreferencesTable extends UserPreferences
         DriftSqlType.bool,
         data['${effectivePrefix}onboarding_completed'],
       )!,
+      ignoredUpdateVersion: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}ignored_update_version'],
+      )!,
+      lastUpdateCheckAt: attachedDatabase.typeMapping.read(
+        DriftSqlType.int,
+        data['${effectivePrefix}last_update_check_at'],
+      ),
+      updateFeedUrl: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}update_feed_url'],
+      )!,
       updatedAt: attachedDatabase.typeMapping.read(
         DriftSqlType.int,
         data['${effectivePrefix}updated_at'],
@@ -3103,6 +3180,9 @@ class UserPreferenceRow extends DataClass
   final String themeMode;
   final String currencySymbol;
   final bool onboardingCompleted;
+  final String ignoredUpdateVersion;
+  final int? lastUpdateCheckAt;
+  final String updateFeedUrl;
   final int updatedAt;
   const UserPreferenceRow({
     required this.id,
@@ -3112,6 +3192,9 @@ class UserPreferenceRow extends DataClass
     required this.themeMode,
     required this.currencySymbol,
     required this.onboardingCompleted,
+    required this.ignoredUpdateVersion,
+    this.lastUpdateCheckAt,
+    required this.updateFeedUrl,
     required this.updatedAt,
   });
   @override
@@ -3126,6 +3209,11 @@ class UserPreferenceRow extends DataClass
     map['theme_mode'] = Variable<String>(themeMode);
     map['currency_symbol'] = Variable<String>(currencySymbol);
     map['onboarding_completed'] = Variable<bool>(onboardingCompleted);
+    map['ignored_update_version'] = Variable<String>(ignoredUpdateVersion);
+    if (!nullToAbsent || lastUpdateCheckAt != null) {
+      map['last_update_check_at'] = Variable<int>(lastUpdateCheckAt);
+    }
+    map['update_feed_url'] = Variable<String>(updateFeedUrl);
     map['updated_at'] = Variable<int>(updatedAt);
     return map;
   }
@@ -3139,6 +3227,11 @@ class UserPreferenceRow extends DataClass
       themeMode: Value(themeMode),
       currencySymbol: Value(currencySymbol),
       onboardingCompleted: Value(onboardingCompleted),
+      ignoredUpdateVersion: Value(ignoredUpdateVersion),
+      lastUpdateCheckAt: lastUpdateCheckAt == null && nullToAbsent
+          ? const Value.absent()
+          : Value(lastUpdateCheckAt),
+      updateFeedUrl: Value(updateFeedUrl),
       updatedAt: Value(updatedAt),
     );
   }
@@ -3160,6 +3253,11 @@ class UserPreferenceRow extends DataClass
       onboardingCompleted: serializer.fromJson<bool>(
         json['onboardingCompleted'],
       ),
+      ignoredUpdateVersion: serializer.fromJson<String>(
+        json['ignoredUpdateVersion'],
+      ),
+      lastUpdateCheckAt: serializer.fromJson<int?>(json['lastUpdateCheckAt']),
+      updateFeedUrl: serializer.fromJson<String>(json['updateFeedUrl']),
       updatedAt: serializer.fromJson<int>(json['updatedAt']),
     );
   }
@@ -3176,6 +3274,9 @@ class UserPreferenceRow extends DataClass
       'themeMode': serializer.toJson<String>(themeMode),
       'currencySymbol': serializer.toJson<String>(currencySymbol),
       'onboardingCompleted': serializer.toJson<bool>(onboardingCompleted),
+      'ignoredUpdateVersion': serializer.toJson<String>(ignoredUpdateVersion),
+      'lastUpdateCheckAt': serializer.toJson<int?>(lastUpdateCheckAt),
+      'updateFeedUrl': serializer.toJson<String>(updateFeedUrl),
       'updatedAt': serializer.toJson<int>(updatedAt),
     };
   }
@@ -3188,6 +3289,9 @@ class UserPreferenceRow extends DataClass
     String? themeMode,
     String? currencySymbol,
     bool? onboardingCompleted,
+    String? ignoredUpdateVersion,
+    Value<int?> lastUpdateCheckAt = const Value.absent(),
+    String? updateFeedUrl,
     int? updatedAt,
   }) => UserPreferenceRow(
     id: id ?? this.id,
@@ -3198,6 +3302,11 @@ class UserPreferenceRow extends DataClass
     themeMode: themeMode ?? this.themeMode,
     currencySymbol: currencySymbol ?? this.currencySymbol,
     onboardingCompleted: onboardingCompleted ?? this.onboardingCompleted,
+    ignoredUpdateVersion: ignoredUpdateVersion ?? this.ignoredUpdateVersion,
+    lastUpdateCheckAt: lastUpdateCheckAt.present
+        ? lastUpdateCheckAt.value
+        : this.lastUpdateCheckAt,
+    updateFeedUrl: updateFeedUrl ?? this.updateFeedUrl,
     updatedAt: updatedAt ?? this.updatedAt,
   );
   UserPreferenceRow copyWithCompanion(UserPreferencesCompanion data) {
@@ -3219,6 +3328,15 @@ class UserPreferenceRow extends DataClass
       onboardingCompleted: data.onboardingCompleted.present
           ? data.onboardingCompleted.value
           : this.onboardingCompleted,
+      ignoredUpdateVersion: data.ignoredUpdateVersion.present
+          ? data.ignoredUpdateVersion.value
+          : this.ignoredUpdateVersion,
+      lastUpdateCheckAt: data.lastUpdateCheckAt.present
+          ? data.lastUpdateCheckAt.value
+          : this.lastUpdateCheckAt,
+      updateFeedUrl: data.updateFeedUrl.present
+          ? data.updateFeedUrl.value
+          : this.updateFeedUrl,
       updatedAt: data.updatedAt.present ? data.updatedAt.value : this.updatedAt,
     );
   }
@@ -3233,6 +3351,9 @@ class UserPreferenceRow extends DataClass
           ..write('themeMode: $themeMode, ')
           ..write('currencySymbol: $currencySymbol, ')
           ..write('onboardingCompleted: $onboardingCompleted, ')
+          ..write('ignoredUpdateVersion: $ignoredUpdateVersion, ')
+          ..write('lastUpdateCheckAt: $lastUpdateCheckAt, ')
+          ..write('updateFeedUrl: $updateFeedUrl, ')
           ..write('updatedAt: $updatedAt')
           ..write(')'))
         .toString();
@@ -3247,6 +3368,9 @@ class UserPreferenceRow extends DataClass
     themeMode,
     currencySymbol,
     onboardingCompleted,
+    ignoredUpdateVersion,
+    lastUpdateCheckAt,
+    updateFeedUrl,
     updatedAt,
   );
   @override
@@ -3260,6 +3384,9 @@ class UserPreferenceRow extends DataClass
           other.themeMode == this.themeMode &&
           other.currencySymbol == this.currencySymbol &&
           other.onboardingCompleted == this.onboardingCompleted &&
+          other.ignoredUpdateVersion == this.ignoredUpdateVersion &&
+          other.lastUpdateCheckAt == this.lastUpdateCheckAt &&
+          other.updateFeedUrl == this.updateFeedUrl &&
           other.updatedAt == this.updatedAt);
 }
 
@@ -3271,6 +3398,9 @@ class UserPreferencesCompanion extends UpdateCompanion<UserPreferenceRow> {
   final Value<String> themeMode;
   final Value<String> currencySymbol;
   final Value<bool> onboardingCompleted;
+  final Value<String> ignoredUpdateVersion;
+  final Value<int?> lastUpdateCheckAt;
+  final Value<String> updateFeedUrl;
   final Value<int> updatedAt;
   const UserPreferencesCompanion({
     this.id = const Value.absent(),
@@ -3280,6 +3410,9 @@ class UserPreferencesCompanion extends UpdateCompanion<UserPreferenceRow> {
     this.themeMode = const Value.absent(),
     this.currencySymbol = const Value.absent(),
     this.onboardingCompleted = const Value.absent(),
+    this.ignoredUpdateVersion = const Value.absent(),
+    this.lastUpdateCheckAt = const Value.absent(),
+    this.updateFeedUrl = const Value.absent(),
     this.updatedAt = const Value.absent(),
   });
   UserPreferencesCompanion.insert({
@@ -3290,6 +3423,9 @@ class UserPreferencesCompanion extends UpdateCompanion<UserPreferenceRow> {
     this.themeMode = const Value.absent(),
     this.currencySymbol = const Value.absent(),
     this.onboardingCompleted = const Value.absent(),
+    this.ignoredUpdateVersion = const Value.absent(),
+    this.lastUpdateCheckAt = const Value.absent(),
+    this.updateFeedUrl = const Value.absent(),
     required int updatedAt,
   }) : updatedAt = Value(updatedAt);
   static Insertable<UserPreferenceRow> custom({
@@ -3300,6 +3436,9 @@ class UserPreferencesCompanion extends UpdateCompanion<UserPreferenceRow> {
     Expression<String>? themeMode,
     Expression<String>? currencySymbol,
     Expression<bool>? onboardingCompleted,
+    Expression<String>? ignoredUpdateVersion,
+    Expression<int>? lastUpdateCheckAt,
+    Expression<String>? updateFeedUrl,
     Expression<int>? updatedAt,
   }) {
     return RawValuesInsertable({
@@ -3312,6 +3451,10 @@ class UserPreferencesCompanion extends UpdateCompanion<UserPreferenceRow> {
       if (currencySymbol != null) 'currency_symbol': currencySymbol,
       if (onboardingCompleted != null)
         'onboarding_completed': onboardingCompleted,
+      if (ignoredUpdateVersion != null)
+        'ignored_update_version': ignoredUpdateVersion,
+      if (lastUpdateCheckAt != null) 'last_update_check_at': lastUpdateCheckAt,
+      if (updateFeedUrl != null) 'update_feed_url': updateFeedUrl,
       if (updatedAt != null) 'updated_at': updatedAt,
     });
   }
@@ -3324,6 +3467,9 @@ class UserPreferencesCompanion extends UpdateCompanion<UserPreferenceRow> {
     Value<String>? themeMode,
     Value<String>? currencySymbol,
     Value<bool>? onboardingCompleted,
+    Value<String>? ignoredUpdateVersion,
+    Value<int?>? lastUpdateCheckAt,
+    Value<String>? updateFeedUrl,
     Value<int>? updatedAt,
   }) {
     return UserPreferencesCompanion(
@@ -3335,6 +3481,9 @@ class UserPreferencesCompanion extends UpdateCompanion<UserPreferenceRow> {
       themeMode: themeMode ?? this.themeMode,
       currencySymbol: currencySymbol ?? this.currencySymbol,
       onboardingCompleted: onboardingCompleted ?? this.onboardingCompleted,
+      ignoredUpdateVersion: ignoredUpdateVersion ?? this.ignoredUpdateVersion,
+      lastUpdateCheckAt: lastUpdateCheckAt ?? this.lastUpdateCheckAt,
+      updateFeedUrl: updateFeedUrl ?? this.updateFeedUrl,
       updatedAt: updatedAt ?? this.updatedAt,
     );
   }
@@ -3365,6 +3514,17 @@ class UserPreferencesCompanion extends UpdateCompanion<UserPreferenceRow> {
     if (onboardingCompleted.present) {
       map['onboarding_completed'] = Variable<bool>(onboardingCompleted.value);
     }
+    if (ignoredUpdateVersion.present) {
+      map['ignored_update_version'] = Variable<String>(
+        ignoredUpdateVersion.value,
+      );
+    }
+    if (lastUpdateCheckAt.present) {
+      map['last_update_check_at'] = Variable<int>(lastUpdateCheckAt.value);
+    }
+    if (updateFeedUrl.present) {
+      map['update_feed_url'] = Variable<String>(updateFeedUrl.value);
+    }
     if (updatedAt.present) {
       map['updated_at'] = Variable<int>(updatedAt.value);
     }
@@ -3381,6 +3541,9 @@ class UserPreferencesCompanion extends UpdateCompanion<UserPreferenceRow> {
           ..write('themeMode: $themeMode, ')
           ..write('currencySymbol: $currencySymbol, ')
           ..write('onboardingCompleted: $onboardingCompleted, ')
+          ..write('ignoredUpdateVersion: $ignoredUpdateVersion, ')
+          ..write('lastUpdateCheckAt: $lastUpdateCheckAt, ')
+          ..write('updateFeedUrl: $updateFeedUrl, ')
           ..write('updatedAt: $updatedAt')
           ..write(')'))
         .toString();
@@ -6467,6 +6630,9 @@ typedef $$UserPreferencesTableCreateCompanionBuilder =
       Value<String> themeMode,
       Value<String> currencySymbol,
       Value<bool> onboardingCompleted,
+      Value<String> ignoredUpdateVersion,
+      Value<int?> lastUpdateCheckAt,
+      Value<String> updateFeedUrl,
       required int updatedAt,
     });
 typedef $$UserPreferencesTableUpdateCompanionBuilder =
@@ -6478,6 +6644,9 @@ typedef $$UserPreferencesTableUpdateCompanionBuilder =
       Value<String> themeMode,
       Value<String> currencySymbol,
       Value<bool> onboardingCompleted,
+      Value<String> ignoredUpdateVersion,
+      Value<int?> lastUpdateCheckAt,
+      Value<String> updateFeedUrl,
       Value<int> updatedAt,
     });
 
@@ -6522,6 +6691,21 @@ class $$UserPreferencesTableFilterComposer
 
   ColumnFilters<bool> get onboardingCompleted => $composableBuilder(
     column: $table.onboardingCompleted,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get ignoredUpdateVersion => $composableBuilder(
+    column: $table.ignoredUpdateVersion,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<int> get lastUpdateCheckAt => $composableBuilder(
+    column: $table.lastUpdateCheckAt,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get updateFeedUrl => $composableBuilder(
+    column: $table.updateFeedUrl,
     builder: (column) => ColumnFilters(column),
   );
 
@@ -6575,6 +6759,21 @@ class $$UserPreferencesTableOrderingComposer
     builder: (column) => ColumnOrderings(column),
   );
 
+  ColumnOrderings<String> get ignoredUpdateVersion => $composableBuilder(
+    column: $table.ignoredUpdateVersion,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<int> get lastUpdateCheckAt => $composableBuilder(
+    column: $table.lastUpdateCheckAt,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get updateFeedUrl => $composableBuilder(
+    column: $table.updateFeedUrl,
+    builder: (column) => ColumnOrderings(column),
+  );
+
   ColumnOrderings<int> get updatedAt => $composableBuilder(
     column: $table.updatedAt,
     builder: (column) => ColumnOrderings(column),
@@ -6618,6 +6817,21 @@ class $$UserPreferencesTableAnnotationComposer
 
   GeneratedColumn<bool> get onboardingCompleted => $composableBuilder(
     column: $table.onboardingCompleted,
+    builder: (column) => column,
+  );
+
+  GeneratedColumn<String> get ignoredUpdateVersion => $composableBuilder(
+    column: $table.ignoredUpdateVersion,
+    builder: (column) => column,
+  );
+
+  GeneratedColumn<int> get lastUpdateCheckAt => $composableBuilder(
+    column: $table.lastUpdateCheckAt,
+    builder: (column) => column,
+  );
+
+  GeneratedColumn<String> get updateFeedUrl => $composableBuilder(
+    column: $table.updateFeedUrl,
     builder: (column) => column,
   );
 
@@ -6669,6 +6883,9 @@ class $$UserPreferencesTableTableManager
                 Value<String> themeMode = const Value.absent(),
                 Value<String> currencySymbol = const Value.absent(),
                 Value<bool> onboardingCompleted = const Value.absent(),
+                Value<String> ignoredUpdateVersion = const Value.absent(),
+                Value<int?> lastUpdateCheckAt = const Value.absent(),
+                Value<String> updateFeedUrl = const Value.absent(),
                 Value<int> updatedAt = const Value.absent(),
               }) => UserPreferencesCompanion(
                 id: id,
@@ -6678,6 +6895,9 @@ class $$UserPreferencesTableTableManager
                 themeMode: themeMode,
                 currencySymbol: currencySymbol,
                 onboardingCompleted: onboardingCompleted,
+                ignoredUpdateVersion: ignoredUpdateVersion,
+                lastUpdateCheckAt: lastUpdateCheckAt,
+                updateFeedUrl: updateFeedUrl,
                 updatedAt: updatedAt,
               ),
           createCompanionCallback:
@@ -6689,6 +6909,9 @@ class $$UserPreferencesTableTableManager
                 Value<String> themeMode = const Value.absent(),
                 Value<String> currencySymbol = const Value.absent(),
                 Value<bool> onboardingCompleted = const Value.absent(),
+                Value<String> ignoredUpdateVersion = const Value.absent(),
+                Value<int?> lastUpdateCheckAt = const Value.absent(),
+                Value<String> updateFeedUrl = const Value.absent(),
                 required int updatedAt,
               }) => UserPreferencesCompanion.insert(
                 id: id,
@@ -6698,6 +6921,9 @@ class $$UserPreferencesTableTableManager
                 themeMode: themeMode,
                 currencySymbol: currencySymbol,
                 onboardingCompleted: onboardingCompleted,
+                ignoredUpdateVersion: ignoredUpdateVersion,
+                lastUpdateCheckAt: lastUpdateCheckAt,
+                updateFeedUrl: updateFeedUrl,
                 updatedAt: updatedAt,
               ),
           withReferenceMapper: (p0) => p0

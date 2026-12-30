@@ -33,3 +33,17 @@ flutter analyze
 flutter test
 flutter run
 ```
+
+## 发版与用户更新
+
+推送语义化版本 Tag 后，[`.github/workflows/release.yml`](./.github/workflows/release.yml) 会自动执行静态分析、单测、编译 Android APK（含 `arm64-v8a` 与通用包）、生成 `SHA256SUMS.txt` 与 `version.json` 并发布到 GitHub Releases：
+
+```bash
+git tag v1.0.1
+git push origin v1.0.1
+```
+
+应用内「我的 → 关于与更新」支持 24 小时静默检查、跳过指定版本、以及自动解析 GitHub Releases 或自定义静态 `version.json`（若仓库保持 Private，可将生成的 `version.json` 与安装包托管到公开分发源并在应用内填写更新源地址）。
+
+> **Android 覆盖升级提示**：为确保多次自动构建出的 APK 支持直接覆盖安装不冲突，建议在 GitHub 仓库 Secrets 中配置固定签名密钥：`ANDROID_KEYSTORE_BASE64`、`ANDROID_KEYSTORE_PASSWORD`、`ANDROID_KEY_ALIAS`、`ANDROID_KEY_PASSWORD`（未配置时默认回退 debug 签名便于测试）。
+

@@ -4,6 +4,7 @@ import '../../core/domain/insights_engine.dart';
 import '../../core/theme/worthly_colors.dart';
 import '../../core/utils/money_format.dart';
 import '../../providers/app_providers.dart';
+import '../app_update/app_update_sheet.dart';
 import '../backup/backup_sync_sheet.dart';
 import '../import_csv/csv_import_sheet.dart';
 import '../recurring/recurring_sheet.dart';
@@ -18,6 +19,7 @@ class SettingsScreen extends ConsumerWidget {
     final c = context.colors;
     final prefs = ref.watch(preferencesStreamProvider).value;
     final rules = ref.watch(recurringRulesStreamProvider).value ?? [];
+    final updateInfo = ref.watch(availableUpdateProvider);
     final db = ref.read(databaseProvider);
 
     final budgetCents = prefs?.defaultMonthlyBudgetCents ?? 600000;
@@ -34,6 +36,11 @@ class SettingsScreen extends ConsumerWidget {
               ))
           .toList(),
     );
+
+    final hasUpdate = updateInfo?.hasActionableUpdate ?? false;
+    final updateTrailing = hasUpdate && updateInfo?.manifest != null
+        ? '有新版 v${updateInfo!.manifest!.version}'
+        : '';
 
     return ListView(
       padding: const EdgeInsets.fromLTRB(16, 10, 16, 108),
@@ -169,7 +176,7 @@ class SettingsScreen extends ConsumerWidget {
         ),
         const SizedBox(height: 16),
 
-        // Import & Shortcut Group
+        // Import, Sync & Update Group
         Container(
           decoration: BoxDecoration(
             color: c.surface,
@@ -195,6 +202,13 @@ class SettingsScreen extends ConsumerWidget {
                 label: '数据与云同步',
                 trailing: '',
                 onTap: () => showBackupSyncSheet(context),
+              ),
+              Divider(height: 1, color: c.border),
+              _SettingsNavRow(
+                label: '关于与更新',
+                trailing: updateTrailing,
+                trailingColor: hasUpdate ? c.brand : c.textTertiary,
+                onTap: () => showAppUpdateSheet(context),
               ),
               Divider(height: 1, color: c.border),
               _SettingsNavRow(
