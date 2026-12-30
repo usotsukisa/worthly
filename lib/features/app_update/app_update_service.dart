@@ -150,6 +150,12 @@ class AppUpdateService {
   static const String defaultFeedUrl =
       'https://api.github.com/repos/usotsukisa/worthly/releases/latest';
 
+  static const String fallbackFeedUrl =
+      'https://github.com/usotsukisa/worthly/releases/latest/download/version.json';
+
+  static const String defaultReleasePageUrl =
+      'https://github.com/usotsukisa/worthly/releases/latest';
+
   static const Duration autoCheckInterval = Duration(hours: 24);
 
   static bool shouldAutoCheck(int? lastCheckedAtMs, {DateTime? now}) {
@@ -187,19 +193,43 @@ class AppUpdateService {
     String feedUrl, {
     HttpClient? httpClient,
   }) async {
-    final url = feedUrl.trim().isNotEmpty ? feedUrl.trim() : defaultFeedUrl;
+    final trimmed = feedUrl.trim();
+    final primaryUrl = trimmed.isNotEmpty ? trimmed : defaultFeedUrl;
+    final useFallback = trimmed.isEmpty || trimmed == defaultFeedUrl;
+
+    try {
+      return await _fetchSingleUrl(primaryUrl, httpClient: httpClient);
+    } catch (primaryError) {
+      if (!useFallback) rethrow;
+      // Fallback to static version.json (bypasses api.github.com 60/hr anonymous limit)
+      try {
+        return await _fetchSingleUrl(fallbackFeedUrl, httpClient: httpClient);
+      } catch (_) {
+        rethrow;
+      }
+    }
+  }
+
+  static Future<ReleaseManifest?> _fetchSingleUrl(
+    String url, {
+    HttpClient? httpClient,
+  }) async {
     final uri = Uri.tryParse(url);
     if (uri == null || !uri.hasScheme) {
       throw const FormatException('更新源地址无效');
     }
 
     final client = httpClient ?? HttpClient();
-    client.connectionTimeout = const Duration(seconds: 8);
+    client.connectionTimeout = const Duration(seconds: 12);
     try {
-      final req = await client.getUrl(uri).timeout(const Duration(seconds: 8));
-      req.headers.set(HttpHeaders.acceptHeader, 'application/vnd.github+json');
+      final req = await client.getUrl(uri).timeout(const Duration(seconds: 12));
+      if (uri.host == 'api.github.com') {
+        req.headers.set(HttpHeaders.acceptHeader, 'application/vnd.github+json');
+      } else {
+        req.headers.set(HttpHeaders.acceptHeader, 'application/json, */*');
+      }
       req.headers.set(HttpHeaders.userAgentHeader, 'Worthly-App');
-      final res = await req.close().timeout(const Duration(seconds: 8));
+      final res = await req.close().timeout(const Duration(seconds: 12));
       final body = await res.transform(utf8.decoder).join();
       if (res.statusCode == 404) return null;
       if (res.statusCode < 200 || res.statusCode >= 300) {

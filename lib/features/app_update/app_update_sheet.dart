@@ -26,6 +26,7 @@ class _AppUpdateSheet extends ConsumerStatefulWidget {
 class _AppUpdateSheetState extends ConsumerState<_AppUpdateSheet> {
   String _currentVersion = '1.0.0';
   bool _checking = false;
+  bool _checkFailed = false;
   String? _statusMessage;
   bool _showFeedConfig = false;
   final _feedCtrl = TextEditingController();
@@ -57,6 +58,7 @@ class _AppUpdateSheetState extends ConsumerState<_AppUpdateSheet> {
     if (_checking) return;
     setState(() {
       _checking = true;
+      _checkFailed = false;
       _statusMessage = null;
     });
     try {
@@ -92,20 +94,24 @@ class _AppUpdateSheetState extends ConsumerState<_AppUpdateSheet> {
       }
     } catch (_) {
       if (mounted) {
-        setState(() => _statusMessage = '当前无法连接更新源，请稍后重试');
+        setState(() {
+          _checkFailed = true;
+          _statusMessage = '当前无法连接更新源，请检查网络或稍后重试';
+        });
       }
     } finally {
       if (mounted) setState(() => _checking = false);
     }
   }
 
-  Future<void> _openDownload(ReleaseManifest manifest) async {
-    final isIos = Platform.isIOS;
-    final url = manifest.downloadUrlForPlatform(isIos: isIos);
+  Future<void> _openUrl(String url) async {
     final uri = Uri.tryParse(url);
     if (uri == null) return;
     try {
-      await launchUrl(uri, mode: LaunchMode.externalApplication);
+      final opened = await launchUrl(uri, mode: LaunchMode.externalApplication);
+      if (!opened) {
+        await launchUrl(uri, mode: LaunchMode.platformDefault);
+      }
     } catch (_) {
       if (mounted) {
         ScaffoldMessenger.of(context).showSnackBar(
@@ -116,6 +122,12 @@ class _AppUpdateSheetState extends ConsumerState<_AppUpdateSheet> {
         );
       }
     }
+  }
+
+  Future<void> _openDownload(ReleaseManifest manifest) async {
+    final isIos = Platform.isIOS;
+    final url = manifest.downloadUrlForPlatform(isIos: isIos);
+    await _openUrl(url);
   }
 
   Future<void> _ignoreVersion(String version) async {
@@ -232,9 +244,33 @@ class _AppUpdateSheetState extends ConsumerState<_AppUpdateSheet> {
 
           if (_statusMessage != null) ...[
             const SizedBox(height: 10),
-            Text(
-              _statusMessage!,
-              style: TextStyle(fontSize: 12, color: c.textSecondary),
+            Row(
+              mainAxisAlignment: MainAxisAlignment.spaceBetween,
+              children: [
+                Expanded(
+                  child: Text(
+                    _statusMessage!,
+                    style: TextStyle(fontSize: 12, color: c.textSecondary),
+                  ),
+                ),
+                if (_checkFailed)
+                  InkWell(
+                    borderRadius: BorderRadius.circular(8),
+                    onTap: () => _openUrl(AppUpdateService.defaultReleasePageUrl),
+                    child: Padding(
+                      padding: const EdgeInsets.symmetric(
+                          horizontal: 6, vertical: 2),
+                      child: Text(
+                        '打开发布页',
+                        style: TextStyle(
+                          fontSize: 12,
+                          fontWeight: FontWeight.w600,
+                          color: c.brand,
+                        ),
+                      ),
+                    ),
+                  ),
+              ],
             ),
           ],
 

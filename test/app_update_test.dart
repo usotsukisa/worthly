@@ -1,3 +1,4 @@
+import 'dart:io';
 import 'package:drift/native.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:worthly/core/database/app_database.dart';
@@ -121,6 +122,17 @@ void main() {
       expect(prefs?.ignoredUpdateVersion, '1.2.0');
       expect(prefs?.updateFeedUrl, 'https://cdn.example.com/version.json');
       expect(prefs?.lastUpdateCheckAt, 1735531200000);
+    });
+
+    test('release AndroidManifest declares INTERNET and https queries', () {
+      final manifestFile = File('android/app/src/main/AndroidManifest.xml');
+      final content = manifestFile.readAsStringSync();
+      expect(content, contains('android.permission.INTERNET'));
+      expect(content, contains('android:scheme="https"'));
+      expect(
+        AppUpdateService.fallbackFeedUrl,
+        endsWith('/releases/latest/download/version.json'),
+      );
     });
   });
 }
