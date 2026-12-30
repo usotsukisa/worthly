@@ -134,5 +134,42 @@ void main() {
         endsWith('/releases/latest/download/version.json'),
       );
     });
+
+    test('races multiple mirrors and succeeds when GitHub fails but CDN responds',
+        () async {
+      final manifest = await AppUpdateService.fetchLatestManifest(
+        '',
+        httpGet: (url, headers) async {
+          if (url.contains('fastly.jsdelivr.net')) {
+            return (
+              statusCode: 200,
+              body:
+                  '{"version":"1.0.3","notes":"CDN fast hit","android_url":"https://example.com/app.apk"}',
+            );
+          }
+          throw const SocketException('Connection timed out');
+        },
+      );
+
+      expect(manifest, isNotNull);
+      expect(manifest!.version, '1.0.3');
+      expect(manifest.releaseNotes, 'CDN fast hit');
+    });
+
+    test('throws classified UpdateFetchException when all mirrors fail',
+        () async {
+      await expectLater(
+        AppUpdateService.fetchLatestManifest(
+          '',
+          httpGet: (url, headers) async {
+            throw const SocketException('Failed host lookup: api.github.com');
+          },
+        ),
+        throwsA(
+          isA<UpdateFetchException>()
+              .having((e) => e.reason, 'reason', '域名解析失败'),
+        ),
+      );
+    });
   });
 }

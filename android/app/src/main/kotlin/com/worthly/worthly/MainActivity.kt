@@ -8,18 +8,25 @@ import android.content.Intent
 import android.content.pm.PackageManager
 import android.net.Uri
 import android.os.Build
+import android.os.Handler
+import android.os.Looper
 import android.provider.Settings
 import io.flutter.embedding.android.FlutterActivity
 import io.flutter.embedding.engine.FlutterEngine
 import io.flutter.plugin.common.MethodChannel
+import java.util.concurrent.Executors
 
 class MainActivity : FlutterActivity() {
     companion object {
         private const val CHANNEL = "com.worthly.worthly/auto_record"
+        private const val HTTP_CHANNEL = "com.worthly.worthly/native_http"
         private const val REQ_POST_NOTIFICATIONS = 4092
     }
 
     private var autoRecordChannel: MethodChannel? = null
+    private var nativeHttpChannel: MethodChannel? = null
+    private val httpExecutor = Executors.newCachedThreadPool()
+    private val mainHandler = Handler(Looper.getMainLooper())
 
     override fun configureFlutterEngine(flutterEngine: FlutterEngine) {
         super.configureFlutterEngine(flutterEngine)
@@ -57,12 +64,49 @@ class MainActivity : FlutterActivity() {
                 else -> result.notImplemented()
             }
         }
+
+        val httpChannel = MethodChannel(flutterEngine.dartExecutor.binaryMessenger, HTTP_CHANNEL)
+        nativeHttpChannel = httpChannel
+        httpChannel.setMethodCallHandler { call, result ->
+            if (call.method != "get") {
+                result.notImplemented()
+                return@setMethodCallHandler
+            }
+            val url = call.argument<String>("url")?.trim().orEmpty()
+            @Suppress("UNCHECKED_CAST")
+            val rawHeaders = call.argument<Map<String, String>>("headers") ?: emptyMap()
+            if (url.isEmpty()) {
+                result.error("INVALID_URL", "Empty URL", null)
+                return@setMethodCallHandler
+            }
+            val appCtx = applicationContext
+            httpExecutor.execute {
+                try {
+                    val res = NativeHttpClient.get(appCtx, url, rawHeaders)
+                    mainHandler.post {
+                        result.success(
+                            mapOf(
+                                "statusCode" to res.statusCode,
+                                "body" to res.body,
+                            ),
+                        )
+                    }
+                } catch (e: Exception) {
+                    val msg = "${e.javaClass.simpleName}: ${e.message ?: "network error"}"
+                    mainHandler.post {
+                        result.error("HTTP_ERROR", msg, null)
+                    }
+                }
+            }
+        }
     }
 
     override fun cleanUpFlutterEngine(flutterEngine: FlutterEngine) {
         WorthlyNotificationListenerService.onCaptureListener = null
         autoRecordChannel?.setMethodCallHandler(null)
         autoRecordChannel = null
+        nativeHttpChannel?.setMethodCallHandler(null)
+        nativeHttpChannel = null
         super.cleanUpFlutterEngine(flutterEngine)
     }
 

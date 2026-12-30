@@ -97,13 +97,13 @@ jobs:
           cp build/app/outputs/flutter-apk/app-release.apk "release-assets/worthly-${TAG}-universal.apk"
 
           (cd release-assets && sha256sum *.apk > SHA256SUMS.txt)
-          APK_SHA=$(awk '/universal\.apk/{print $1}' release-assets/SHA256SUMS.txt)
+          APK_SHA=$(awk '/arm64-v8a\.apk/{print $1}' release-assets/SHA256SUMS.txt)
           cat > release-assets/version.json <<EOF
           {
             "version": "${VERSION}",
             "notes": "Worthly ${TAG} 版本更新",
             "release_url": "https://github.com/${REPO_FULL}/releases/tag/${TAG}",
-            "android_url": "https://github.com/${REPO_FULL}/releases/download/${TAG}/worthly-${TAG}-universal.apk",
+            "android_url": "https://github.com/${REPO_FULL}/releases/download/${TAG}/worthly-${TAG}-arm64-v8a.apk",
             "sha256": "${APK_SHA}"
           }
           EOF
@@ -118,3 +118,20 @@ jobs:
             release-assets/*.apk
             release-assets/SHA256SUMS.txt
             release-assets/version.json
+
+      - name: Sync version.json to release-meta branch for CDN mirrors
+        env:
+          TAG: ${{ steps.meta.outputs.tag }}
+          REPO_FULL: ${{ github.repository }}
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          META_DIR=$(mktemp -d)
+          cp release-assets/version.json "$META_DIR/version.json"
+          cd "$META_DIR"
+          git init -b release-meta
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add version.json
+          git commit -m "chore(release-meta): update version.json to ${TAG}"
+          git push --force "https://x-access-token:${GITHUB_TOKEN}@github.com/${REPO_FULL}.git" HEAD:refs/heads/release-meta
+          curl -sS "https://purge.jsdelivr.net/gh/${REPO_FULL}@release-meta/version.json" || true

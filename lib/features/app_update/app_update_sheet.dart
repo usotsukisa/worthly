@@ -92,6 +92,13 @@ class _AppUpdateSheetState extends ConsumerState<_AppUpdateSheet> {
       if (status == UpdateStatus.upToDate) {
         setState(() => _statusMessage = '已是最新版本');
       }
+    } on UpdateFetchException catch (e) {
+      if (mounted) {
+        setState(() {
+          _checkFailed = true;
+          _statusMessage = '无法连接更新源（${e.reason}）';
+        });
+      }
     } catch (_) {
       if (mounted) {
         setState(() {
