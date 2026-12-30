@@ -121,6 +121,12 @@ class UserPreferences extends Table {
       text().withDefault(const Constant(''))();
   IntColumn get lastUpdateCheckAt => integer().nullable()();
   TextColumn get updateFeedUrl => text().withDefault(const Constant(''))();
+  BoolColumn get autoRecordEnabled =>
+      boolean().withDefault(const Constant(false))();
+
+  /// auto | confirm
+  TextColumn get autoRecordMode =>
+      text().withDefault(const Constant('auto'))();
   IntColumn get updatedAt => integer()();
 
   @override
@@ -182,7 +188,7 @@ class AppDatabase extends _$AppDatabase {
       : super(executor ?? driftDatabase(name: 'worthly_local_db'));
 
   @override
-  int get schemaVersion => 4;
+  int get schemaVersion => 5;
 
   @override
   MigrationStrategy get migration => MigrationStrategy(
@@ -205,6 +211,11 @@ class AppDatabase extends _$AppDatabase {
             await m.addColumn(
                 userPreferences, userPreferences.lastUpdateCheckAt);
             await m.addColumn(userPreferences, userPreferences.updateFeedUrl);
+          }
+          if (from < 5) {
+            await m.addColumn(
+                userPreferences, userPreferences.autoRecordEnabled);
+            await m.addColumn(userPreferences, userPreferences.autoRecordMode);
           }
         },
       );
@@ -723,6 +734,7 @@ class AppDatabase extends _$AppDatabase {
     String note = '',
     String source = 'manual',
     String cycle = 'once', // once | monthly | yearly
+    String? externalFingerprint,
   }) async {
     final nowMs = DateTime.now().millisecondsSinceEpoch;
     final txId = newUuidV7();
@@ -765,6 +777,7 @@ class AppDatabase extends _$AppDatabase {
           recurringRuleId: Value(ruleId),
           billingPeriod: Value(period),
           source: Value(source),
+          externalFingerprint: Value(externalFingerprint),
           createdAt: nowMs,
           updatedAt: nowMs,
         ),
@@ -773,6 +786,55 @@ class AppDatabase extends _$AppDatabase {
     });
 
     return txId;
+  }
+
+  /// Idempotently writes a payment captured from an Android notification.
+  /// Deduplicates by exact [externalFingerprint] AND by a 2-minute cross-channel
+  /// echo window (e.g. WeChat Pay notification + bank card SMS for the same charge).
+  Future<({String? txId, bool skippedDuplicate})> addAutoRecordedTransaction({
+    required String type,
+    required int amountCents,
+    required String categoryId,
+    required DateTime occurredAt,
+    required String note,
+    required String externalFingerprint,
+  }) async {
+    final existingByFp = await (select(transactions)
+          ..where((t) =>
+              t.deletedAt.isNull() &
+              t.externalFingerprint.equals(externalFingerprint)))
+        .get();
+    if (existingByFp.isNotEmpty) {
+      return (txId: null, skippedDuplicate: true);
+    }
+
+    // Cross-channel echo dedup within ±120 seconds for auto-captured payments
+    final occurredMs = occurredAt.millisecondsSinceEpoch;
+    final windowStart = occurredMs - 120000;
+    final windowEnd = occurredMs + 120000;
+    final nearby = await (select(transactions)
+          ..where((t) =>
+              t.deletedAt.isNull() &
+              t.source.equals('auto_notification') &
+              t.type.equals(type) &
+              t.amountCents.equals(amountCents) &
+              t.occurredAt.isBiggerOrEqualValue(windowStart) &
+              t.occurredAt.isSmallerOrEqualValue(windowEnd)))
+        .get();
+    if (nearby.isNotEmpty) {
+      return (txId: null, skippedDuplicate: true);
+    }
+
+    final id = await addTransaction(
+      type: type,
+      amountCents: amountCents,
+      categoryId: categoryId,
+      occurredAt: occurredAt,
+      note: note,
+      source: 'auto_notification',
+      externalFingerprint: externalFingerprint,
+    );
+    return (txId: id, skippedDuplicate: false);
   }
 
   /// Idempotently generates due recurring transactions up to [now].
@@ -1189,6 +1251,8 @@ class AppDatabase extends _$AppDatabase {
     String? ignoredUpdateVersion,
     int? lastUpdateCheckAt,
     String? updateFeedUrl,
+    bool? autoRecordEnabled,
+    String? autoRecordMode,
   }) async {
     final nowMs = DateTime.now().millisecondsSinceEpoch;
     await (update(userPreferences)..where((t) => t.id.equals(1))).write(
@@ -1215,6 +1279,12 @@ class AppDatabase extends _$AppDatabase {
             : const Value.absent(),
         updateFeedUrl: updateFeedUrl != null
             ? Value(updateFeedUrl)
+            : const Value.absent(),
+        autoRecordEnabled: autoRecordEnabled != null
+            ? Value(autoRecordEnabled)
+            : const Value.absent(),
+        autoRecordMode: autoRecordMode != null
+            ? Value(autoRecordMode)
             : const Value.absent(),
         updatedAt: Value(nowMs),
       ),

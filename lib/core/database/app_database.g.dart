@@ -2981,6 +2981,33 @@ class $UserPreferencesTable extends UserPreferences
     requiredDuringInsert: false,
     defaultValue: const Constant(''),
   );
+  static const VerificationMeta _autoRecordEnabledMeta = const VerificationMeta(
+    'autoRecordEnabled',
+  );
+  @override
+  late final GeneratedColumn<bool> autoRecordEnabled = GeneratedColumn<bool>(
+    'auto_record_enabled',
+    aliasedName,
+    false,
+    type: DriftSqlType.bool,
+    requiredDuringInsert: false,
+    defaultConstraints: GeneratedColumn.constraintIsAlways(
+      'CHECK ("auto_record_enabled" IN (0, 1))',
+    ),
+    defaultValue: const Constant(false),
+  );
+  static const VerificationMeta _autoRecordModeMeta = const VerificationMeta(
+    'autoRecordMode',
+  );
+  @override
+  late final GeneratedColumn<String> autoRecordMode = GeneratedColumn<String>(
+    'auto_record_mode',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: false,
+    defaultValue: const Constant('auto'),
+  );
   static const VerificationMeta _updatedAtMeta = const VerificationMeta(
     'updatedAt',
   );
@@ -3004,6 +3031,8 @@ class $UserPreferencesTable extends UserPreferences
     ignoredUpdateVersion,
     lastUpdateCheckAt,
     updateFeedUrl,
+    autoRecordEnabled,
+    autoRecordMode,
     updatedAt,
   ];
   @override
@@ -3099,6 +3128,24 @@ class $UserPreferencesTable extends UserPreferences
         ),
       );
     }
+    if (data.containsKey('auto_record_enabled')) {
+      context.handle(
+        _autoRecordEnabledMeta,
+        autoRecordEnabled.isAcceptableOrUnknown(
+          data['auto_record_enabled']!,
+          _autoRecordEnabledMeta,
+        ),
+      );
+    }
+    if (data.containsKey('auto_record_mode')) {
+      context.handle(
+        _autoRecordModeMeta,
+        autoRecordMode.isAcceptableOrUnknown(
+          data['auto_record_mode']!,
+          _autoRecordModeMeta,
+        ),
+      );
+    }
     if (data.containsKey('updated_at')) {
       context.handle(
         _updatedAtMeta,
@@ -3156,6 +3203,14 @@ class $UserPreferencesTable extends UserPreferences
         DriftSqlType.string,
         data['${effectivePrefix}update_feed_url'],
       )!,
+      autoRecordEnabled: attachedDatabase.typeMapping.read(
+        DriftSqlType.bool,
+        data['${effectivePrefix}auto_record_enabled'],
+      )!,
+      autoRecordMode: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}auto_record_mode'],
+      )!,
       updatedAt: attachedDatabase.typeMapping.read(
         DriftSqlType.int,
         data['${effectivePrefix}updated_at'],
@@ -3183,6 +3238,10 @@ class UserPreferenceRow extends DataClass
   final String ignoredUpdateVersion;
   final int? lastUpdateCheckAt;
   final String updateFeedUrl;
+  final bool autoRecordEnabled;
+
+  /// auto | confirm
+  final String autoRecordMode;
   final int updatedAt;
   const UserPreferenceRow({
     required this.id,
@@ -3195,6 +3254,8 @@ class UserPreferenceRow extends DataClass
     required this.ignoredUpdateVersion,
     this.lastUpdateCheckAt,
     required this.updateFeedUrl,
+    required this.autoRecordEnabled,
+    required this.autoRecordMode,
     required this.updatedAt,
   });
   @override
@@ -3214,6 +3275,8 @@ class UserPreferenceRow extends DataClass
       map['last_update_check_at'] = Variable<int>(lastUpdateCheckAt);
     }
     map['update_feed_url'] = Variable<String>(updateFeedUrl);
+    map['auto_record_enabled'] = Variable<bool>(autoRecordEnabled);
+    map['auto_record_mode'] = Variable<String>(autoRecordMode);
     map['updated_at'] = Variable<int>(updatedAt);
     return map;
   }
@@ -3232,6 +3295,8 @@ class UserPreferenceRow extends DataClass
           ? const Value.absent()
           : Value(lastUpdateCheckAt),
       updateFeedUrl: Value(updateFeedUrl),
+      autoRecordEnabled: Value(autoRecordEnabled),
+      autoRecordMode: Value(autoRecordMode),
       updatedAt: Value(updatedAt),
     );
   }
@@ -3258,6 +3323,8 @@ class UserPreferenceRow extends DataClass
       ),
       lastUpdateCheckAt: serializer.fromJson<int?>(json['lastUpdateCheckAt']),
       updateFeedUrl: serializer.fromJson<String>(json['updateFeedUrl']),
+      autoRecordEnabled: serializer.fromJson<bool>(json['autoRecordEnabled']),
+      autoRecordMode: serializer.fromJson<String>(json['autoRecordMode']),
       updatedAt: serializer.fromJson<int>(json['updatedAt']),
     );
   }
@@ -3277,6 +3344,8 @@ class UserPreferenceRow extends DataClass
       'ignoredUpdateVersion': serializer.toJson<String>(ignoredUpdateVersion),
       'lastUpdateCheckAt': serializer.toJson<int?>(lastUpdateCheckAt),
       'updateFeedUrl': serializer.toJson<String>(updateFeedUrl),
+      'autoRecordEnabled': serializer.toJson<bool>(autoRecordEnabled),
+      'autoRecordMode': serializer.toJson<String>(autoRecordMode),
       'updatedAt': serializer.toJson<int>(updatedAt),
     };
   }
@@ -3292,6 +3361,8 @@ class UserPreferenceRow extends DataClass
     String? ignoredUpdateVersion,
     Value<int?> lastUpdateCheckAt = const Value.absent(),
     String? updateFeedUrl,
+    bool? autoRecordEnabled,
+    String? autoRecordMode,
     int? updatedAt,
   }) => UserPreferenceRow(
     id: id ?? this.id,
@@ -3307,6 +3378,8 @@ class UserPreferenceRow extends DataClass
         ? lastUpdateCheckAt.value
         : this.lastUpdateCheckAt,
     updateFeedUrl: updateFeedUrl ?? this.updateFeedUrl,
+    autoRecordEnabled: autoRecordEnabled ?? this.autoRecordEnabled,
+    autoRecordMode: autoRecordMode ?? this.autoRecordMode,
     updatedAt: updatedAt ?? this.updatedAt,
   );
   UserPreferenceRow copyWithCompanion(UserPreferencesCompanion data) {
@@ -3337,6 +3410,12 @@ class UserPreferenceRow extends DataClass
       updateFeedUrl: data.updateFeedUrl.present
           ? data.updateFeedUrl.value
           : this.updateFeedUrl,
+      autoRecordEnabled: data.autoRecordEnabled.present
+          ? data.autoRecordEnabled.value
+          : this.autoRecordEnabled,
+      autoRecordMode: data.autoRecordMode.present
+          ? data.autoRecordMode.value
+          : this.autoRecordMode,
       updatedAt: data.updatedAt.present ? data.updatedAt.value : this.updatedAt,
     );
   }
@@ -3354,6 +3433,8 @@ class UserPreferenceRow extends DataClass
           ..write('ignoredUpdateVersion: $ignoredUpdateVersion, ')
           ..write('lastUpdateCheckAt: $lastUpdateCheckAt, ')
           ..write('updateFeedUrl: $updateFeedUrl, ')
+          ..write('autoRecordEnabled: $autoRecordEnabled, ')
+          ..write('autoRecordMode: $autoRecordMode, ')
           ..write('updatedAt: $updatedAt')
           ..write(')'))
         .toString();
@@ -3371,6 +3452,8 @@ class UserPreferenceRow extends DataClass
     ignoredUpdateVersion,
     lastUpdateCheckAt,
     updateFeedUrl,
+    autoRecordEnabled,
+    autoRecordMode,
     updatedAt,
   );
   @override
@@ -3387,6 +3470,8 @@ class UserPreferenceRow extends DataClass
           other.ignoredUpdateVersion == this.ignoredUpdateVersion &&
           other.lastUpdateCheckAt == this.lastUpdateCheckAt &&
           other.updateFeedUrl == this.updateFeedUrl &&
+          other.autoRecordEnabled == this.autoRecordEnabled &&
+          other.autoRecordMode == this.autoRecordMode &&
           other.updatedAt == this.updatedAt);
 }
 
@@ -3401,6 +3486,8 @@ class UserPreferencesCompanion extends UpdateCompanion<UserPreferenceRow> {
   final Value<String> ignoredUpdateVersion;
   final Value<int?> lastUpdateCheckAt;
   final Value<String> updateFeedUrl;
+  final Value<bool> autoRecordEnabled;
+  final Value<String> autoRecordMode;
   final Value<int> updatedAt;
   const UserPreferencesCompanion({
     this.id = const Value.absent(),
@@ -3413,6 +3500,8 @@ class UserPreferencesCompanion extends UpdateCompanion<UserPreferenceRow> {
     this.ignoredUpdateVersion = const Value.absent(),
     this.lastUpdateCheckAt = const Value.absent(),
     this.updateFeedUrl = const Value.absent(),
+    this.autoRecordEnabled = const Value.absent(),
+    this.autoRecordMode = const Value.absent(),
     this.updatedAt = const Value.absent(),
   });
   UserPreferencesCompanion.insert({
@@ -3426,6 +3515,8 @@ class UserPreferencesCompanion extends UpdateCompanion<UserPreferenceRow> {
     this.ignoredUpdateVersion = const Value.absent(),
     this.lastUpdateCheckAt = const Value.absent(),
     this.updateFeedUrl = const Value.absent(),
+    this.autoRecordEnabled = const Value.absent(),
+    this.autoRecordMode = const Value.absent(),
     required int updatedAt,
   }) : updatedAt = Value(updatedAt);
   static Insertable<UserPreferenceRow> custom({
@@ -3439,6 +3530,8 @@ class UserPreferencesCompanion extends UpdateCompanion<UserPreferenceRow> {
     Expression<String>? ignoredUpdateVersion,
     Expression<int>? lastUpdateCheckAt,
     Expression<String>? updateFeedUrl,
+    Expression<bool>? autoRecordEnabled,
+    Expression<String>? autoRecordMode,
     Expression<int>? updatedAt,
   }) {
     return RawValuesInsertable({
@@ -3455,6 +3548,8 @@ class UserPreferencesCompanion extends UpdateCompanion<UserPreferenceRow> {
         'ignored_update_version': ignoredUpdateVersion,
       if (lastUpdateCheckAt != null) 'last_update_check_at': lastUpdateCheckAt,
       if (updateFeedUrl != null) 'update_feed_url': updateFeedUrl,
+      if (autoRecordEnabled != null) 'auto_record_enabled': autoRecordEnabled,
+      if (autoRecordMode != null) 'auto_record_mode': autoRecordMode,
       if (updatedAt != null) 'updated_at': updatedAt,
     });
   }
@@ -3470,6 +3565,8 @@ class UserPreferencesCompanion extends UpdateCompanion<UserPreferenceRow> {
     Value<String>? ignoredUpdateVersion,
     Value<int?>? lastUpdateCheckAt,
     Value<String>? updateFeedUrl,
+    Value<bool>? autoRecordEnabled,
+    Value<String>? autoRecordMode,
     Value<int>? updatedAt,
   }) {
     return UserPreferencesCompanion(
@@ -3484,6 +3581,8 @@ class UserPreferencesCompanion extends UpdateCompanion<UserPreferenceRow> {
       ignoredUpdateVersion: ignoredUpdateVersion ?? this.ignoredUpdateVersion,
       lastUpdateCheckAt: lastUpdateCheckAt ?? this.lastUpdateCheckAt,
       updateFeedUrl: updateFeedUrl ?? this.updateFeedUrl,
+      autoRecordEnabled: autoRecordEnabled ?? this.autoRecordEnabled,
+      autoRecordMode: autoRecordMode ?? this.autoRecordMode,
       updatedAt: updatedAt ?? this.updatedAt,
     );
   }
@@ -3525,6 +3624,12 @@ class UserPreferencesCompanion extends UpdateCompanion<UserPreferenceRow> {
     if (updateFeedUrl.present) {
       map['update_feed_url'] = Variable<String>(updateFeedUrl.value);
     }
+    if (autoRecordEnabled.present) {
+      map['auto_record_enabled'] = Variable<bool>(autoRecordEnabled.value);
+    }
+    if (autoRecordMode.present) {
+      map['auto_record_mode'] = Variable<String>(autoRecordMode.value);
+    }
     if (updatedAt.present) {
       map['updated_at'] = Variable<int>(updatedAt.value);
     }
@@ -3544,6 +3649,8 @@ class UserPreferencesCompanion extends UpdateCompanion<UserPreferenceRow> {
           ..write('ignoredUpdateVersion: $ignoredUpdateVersion, ')
           ..write('lastUpdateCheckAt: $lastUpdateCheckAt, ')
           ..write('updateFeedUrl: $updateFeedUrl, ')
+          ..write('autoRecordEnabled: $autoRecordEnabled, ')
+          ..write('autoRecordMode: $autoRecordMode, ')
           ..write('updatedAt: $updatedAt')
           ..write(')'))
         .toString();
@@ -6633,6 +6740,8 @@ typedef $$UserPreferencesTableCreateCompanionBuilder =
       Value<String> ignoredUpdateVersion,
       Value<int?> lastUpdateCheckAt,
       Value<String> updateFeedUrl,
+      Value<bool> autoRecordEnabled,
+      Value<String> autoRecordMode,
       required int updatedAt,
     });
 typedef $$UserPreferencesTableUpdateCompanionBuilder =
@@ -6647,6 +6756,8 @@ typedef $$UserPreferencesTableUpdateCompanionBuilder =
       Value<String> ignoredUpdateVersion,
       Value<int?> lastUpdateCheckAt,
       Value<String> updateFeedUrl,
+      Value<bool> autoRecordEnabled,
+      Value<String> autoRecordMode,
       Value<int> updatedAt,
     });
 
@@ -6706,6 +6817,16 @@ class $$UserPreferencesTableFilterComposer
 
   ColumnFilters<String> get updateFeedUrl => $composableBuilder(
     column: $table.updateFeedUrl,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<bool> get autoRecordEnabled => $composableBuilder(
+    column: $table.autoRecordEnabled,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get autoRecordMode => $composableBuilder(
+    column: $table.autoRecordMode,
     builder: (column) => ColumnFilters(column),
   );
 
@@ -6774,6 +6895,16 @@ class $$UserPreferencesTableOrderingComposer
     builder: (column) => ColumnOrderings(column),
   );
 
+  ColumnOrderings<bool> get autoRecordEnabled => $composableBuilder(
+    column: $table.autoRecordEnabled,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get autoRecordMode => $composableBuilder(
+    column: $table.autoRecordMode,
+    builder: (column) => ColumnOrderings(column),
+  );
+
   ColumnOrderings<int> get updatedAt => $composableBuilder(
     column: $table.updatedAt,
     builder: (column) => ColumnOrderings(column),
@@ -6835,6 +6966,16 @@ class $$UserPreferencesTableAnnotationComposer
     builder: (column) => column,
   );
 
+  GeneratedColumn<bool> get autoRecordEnabled => $composableBuilder(
+    column: $table.autoRecordEnabled,
+    builder: (column) => column,
+  );
+
+  GeneratedColumn<String> get autoRecordMode => $composableBuilder(
+    column: $table.autoRecordMode,
+    builder: (column) => column,
+  );
+
   GeneratedColumn<int> get updatedAt =>
       $composableBuilder(column: $table.updatedAt, builder: (column) => column);
 }
@@ -6886,6 +7027,8 @@ class $$UserPreferencesTableTableManager
                 Value<String> ignoredUpdateVersion = const Value.absent(),
                 Value<int?> lastUpdateCheckAt = const Value.absent(),
                 Value<String> updateFeedUrl = const Value.absent(),
+                Value<bool> autoRecordEnabled = const Value.absent(),
+                Value<String> autoRecordMode = const Value.absent(),
                 Value<int> updatedAt = const Value.absent(),
               }) => UserPreferencesCompanion(
                 id: id,
@@ -6898,6 +7041,8 @@ class $$UserPreferencesTableTableManager
                 ignoredUpdateVersion: ignoredUpdateVersion,
                 lastUpdateCheckAt: lastUpdateCheckAt,
                 updateFeedUrl: updateFeedUrl,
+                autoRecordEnabled: autoRecordEnabled,
+                autoRecordMode: autoRecordMode,
                 updatedAt: updatedAt,
               ),
           createCompanionCallback:
@@ -6912,6 +7057,8 @@ class $$UserPreferencesTableTableManager
                 Value<String> ignoredUpdateVersion = const Value.absent(),
                 Value<int?> lastUpdateCheckAt = const Value.absent(),
                 Value<String> updateFeedUrl = const Value.absent(),
+                Value<bool> autoRecordEnabled = const Value.absent(),
+                Value<String> autoRecordMode = const Value.absent(),
                 required int updatedAt,
               }) => UserPreferencesCompanion.insert(
                 id: id,
@@ -6924,6 +7071,8 @@ class $$UserPreferencesTableTableManager
                 ignoredUpdateVersion: ignoredUpdateVersion,
                 lastUpdateCheckAt: lastUpdateCheckAt,
                 updateFeedUrl: updateFeedUrl,
+                autoRecordEnabled: autoRecordEnabled,
+                autoRecordMode: autoRecordMode,
                 updatedAt: updatedAt,
               ),
           withReferenceMapper: (p0) => p0

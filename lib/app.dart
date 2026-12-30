@@ -6,7 +6,10 @@ import 'package:material_ui/material_ui.dart';
 import 'package:package_info_plus/package_info_plus.dart';
 import 'core/theme/worthly_colors.dart';
 import 'core/theme/worthly_theme.dart';
+import 'core/utils/date_utils.dart';
+import 'core/utils/money_format.dart';
 import 'features/app_update/app_update_service.dart';
+import 'features/auto_record/auto_record_bridge.dart';
 import 'features/insights/insights_screen.dart';
 import 'features/ledger/ledger_screen.dart';
 import 'features/onboarding/onboarding_screen.dart';
@@ -62,23 +65,88 @@ class _WorthlyShell extends ConsumerStatefulWidget {
 class _WorthlyShellState extends ConsumerState<_WorthlyShell>
     with WidgetsBindingObserver {
   bool _launchedQuickEntry = false;
+  bool _drainingAutoRecord = false;
   StreamSubscription<Uri>? _linkSub;
 
   @override
   void initState() {
     super.initState();
     WidgetsBinding.instance.addObserver(this);
+    AutoRecordBridge.instance.setOnPendingCapture(_drainAutoRecordedNotifications);
     WidgetsBinding.instance.addPostFrameCallback((_) async {
       final handledLink = await _initDeepLinks();
+      final prefs = await ref.read(databaseProvider).getPreferences();
+      await AutoRecordBridge.instance.syncConfig(
+        enabled: prefs?.autoRecordEnabled ?? false,
+        mode: prefs?.autoRecordMode ?? 'auto',
+      );
       if (!handledLink && mounted) {
-        final prefs = await ref.read(databaseProvider).getPreferences();
         if ((prefs?.launchToEntry ?? false) && !_launchedQuickEntry && mounted) {
           _launchedQuickEntry = true;
           await showQuickEntrySheet(context);
         }
       }
+      unawaited(_drainAutoRecordedNotifications());
       unawaited(_silentUpdateCheck());
     });
+  }
+
+  Future<void> _drainAutoRecordedNotifications() async {
+    if (_drainingAutoRecord || !mounted) return;
+    _drainingAutoRecord = true;
+    try {
+      final db = ref.read(databaseProvider);
+      final prefs = await db.getPreferences();
+      if (prefs == null || !prefs.autoRecordEnabled) return;
+
+      final summary = await AutoRecordBridge.instance.drainAndProcess(
+        db,
+        enabled: prefs.autoRecordEnabled,
+        mode: prefs.autoRecordMode,
+      );
+      if (!mounted) return;
+
+      if (summary.recordedCount > 0) {
+        if (summary.lastRecorded != null) {
+          ref
+              .read(activeMonthProvider.notifier)
+              .setMonth(monthKeyOf(summary.lastRecorded!.occurredAt));
+        }
+        final single = summary.recordedCount == 1 ? summary.lastRecorded : null;
+        final singleId = summary.recordedCount == 1 ? summary.lastRecordedId : null;
+        final msg = single != null
+            ? '已自动记账 ${formatMoneyPlain(single.amountCents)} · ${single.note}'
+            : '已自动记账 ${summary.recordedCount} 笔';
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(
+            content: Text(msg),
+            duration: const Duration(milliseconds: 3000),
+            action: singleId != null
+                ? SnackBarAction(
+                    label: '撤销',
+                    onPressed: () => db.softDeleteTransaction(singleId),
+                  )
+                : null,
+          ),
+        );
+      }
+
+      for (final pending in summary.pendingConfirmations) {
+        if (!mounted) break;
+        await showShortcutConfirmDialog(
+          context,
+          QuickAddDeepLink(
+            amountCents: pending.amountCents,
+            note: pending.note,
+            categoryId: pending.categoryId,
+            type: pending.type,
+            cycle: 'once',
+          ),
+        );
+      }
+    } finally {
+      _drainingAutoRecord = false;
+    }
   }
 
   Future<void> _silentUpdateCheck() async {
@@ -118,6 +186,7 @@ class _WorthlyShellState extends ConsumerState<_WorthlyShell>
 
   @override
   void dispose() {
+    AutoRecordBridge.instance.setOnPendingCapture(null);
     WidgetsBinding.instance.removeObserver(this);
     _linkSub?.cancel();
     super.dispose();
@@ -127,6 +196,7 @@ class _WorthlyShellState extends ConsumerState<_WorthlyShell>
   void didChangeAppLifecycleState(AppLifecycleState state) {
     if (state == AppLifecycleState.resumed) {
       ref.read(databaseProvider).syncDueRecurringTransactions();
+      unawaited(_drainAutoRecordedNotifications());
     }
   }
 

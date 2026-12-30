@@ -5,6 +5,7 @@ import '../../core/theme/worthly_colors.dart';
 import '../../core/utils/money_format.dart';
 import '../../providers/app_providers.dart';
 import '../app_update/app_update_sheet.dart';
+import '../auto_record/auto_record_sheet.dart';
 import '../backup/backup_sync_sheet.dart';
 import '../import_csv/csv_import_sheet.dart';
 import '../recurring/recurring_sheet.dart';
@@ -25,6 +26,8 @@ class SettingsScreen extends ConsumerWidget {
     final launchToEntry = prefs?.launchToEntry ?? false;
     final hapticsEnabled = prefs?.hapticsEnabled ?? true;
     final themeMode = prefs?.themeMode ?? 'light';
+    final autoRecordEnabled = prefs?.autoRecordEnabled ?? false;
+    final autoRecordMode = prefs?.autoRecordMode ?? 'auto';
 
     final recTotals = InsightsEngine.computeRecurringTotals(
       rules
@@ -71,6 +74,15 @@ class SettingsScreen extends ConsumerWidget {
                 trailing:
                     '${recTotals.activeCount} 项 · ${formatMoneyPlain(recTotals.monthlyEquivalentCents)}/月',
                 onTap: () => showRecurringSheet(context),
+              ),
+              Divider(height: 1, color: c.border),
+              _SettingsNavRow(
+                label: '自动记账',
+                trailing: autoRecordEnabled
+                    ? (autoRecordMode == 'confirm' ? '确认后入账' : '已开启')
+                    : '未开启',
+                trailingColor: autoRecordEnabled ? c.brand : c.textTertiary,
+                onTap: () => showAutoRecordSheet(context),
               ),
               Divider(height: 1, color: c.border),
               _SettingsNavRow(
