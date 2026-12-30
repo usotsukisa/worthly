@@ -145,6 +145,20 @@ class SyncOutbox extends Table {
   IntColumn get clientUpdatedAt => integer()();
 }
 
+@DataClassName('SyncMetadataRow')
+class SyncMetadata extends Table {
+  IntColumn get id => integer()();
+  BoolColumn get enabled => boolean().withDefault(const Constant(false))();
+  TextColumn get accountLabel => text().withDefault(const Constant(''))();
+  TextColumn get endpointUrl => text().withDefault(const Constant(''))();
+  IntColumn get serverCursor => integer().withDefault(const Constant(0))();
+  IntColumn get lastSyncedAt => integer().nullable()();
+  IntColumn get updatedAt => integer()();
+
+  @override
+  Set<Column> get primaryKey => {id};
+}
+
 // =============================================================================
 // DATABASE IMPLEMENTATION
 // =============================================================================
@@ -157,13 +171,14 @@ class SyncOutbox extends Table {
   UserPreferences,
   ImportBatches,
   SyncOutbox,
+  SyncMetadata,
 ])
 class AppDatabase extends _$AppDatabase {
   AppDatabase([QueryExecutor? executor])
       : super(executor ?? driftDatabase(name: 'worthly_local_db'));
 
   @override
-  int get schemaVersion => 2;
+  int get schemaVersion => 3;
 
   @override
   MigrationStrategy get migration => MigrationStrategy(
@@ -176,6 +191,9 @@ class AppDatabase extends _$AppDatabase {
             await m.addColumn(transactions, transactions.importBatchId);
             await m.createTable(importBatches);
             await _createIndexes();
+          }
+          if (from < 3) {
+            await m.createTable(syncMetadata);
           }
         },
       );
@@ -218,6 +236,16 @@ class AppDatabase extends _$AppDatabase {
     if (existingPrefs == null) {
       await into(userPreferences).insert(
         UserPreferencesCompanion.insert(
+          id: const Value(1),
+          updatedAt: nowMs,
+        ),
+      );
+    }
+
+    final existingSync = await getSyncMetadata();
+    if (existingSync == null) {
+      await into(syncMetadata).insert(
+        SyncMetadataCompanion.insert(
           id: const Value(1),
           updatedAt: nowMs,
         ),
@@ -1166,6 +1194,85 @@ class AppDatabase extends _$AppDatabase {
         updatedAt: Value(nowMs),
       ),
     );
+  }
+
+  // ---------------------------------------------------------------------------
+  // SYNC METADATA, OUTBOX & DATA WIPE
+  // ---------------------------------------------------------------------------
+
+  Stream<SyncMetadataRow?> watchSyncMetadata() =>
+      (select(syncMetadata)..where((t) => t.id.equals(1)))
+          .watchSingleOrNull();
+
+  Future<SyncMetadataRow?> getSyncMetadata() =>
+      (select(syncMetadata)..where((t) => t.id.equals(1))).getSingleOrNull();
+
+  Future<void> updateSyncMetadata({
+    bool? enabled,
+    String? accountLabel,
+    String? endpointUrl,
+    int? serverCursor,
+    int? lastSyncedAt,
+  }) async {
+    final nowMs = DateTime.now().millisecondsSinceEpoch;
+    final existing = await getSyncMetadata();
+    if (existing == null) {
+      await into(syncMetadata).insert(
+        SyncMetadataCompanion.insert(
+          id: const Value(1),
+          enabled: Value(enabled ?? false),
+          accountLabel: Value(accountLabel ?? ''),
+          endpointUrl: Value(endpointUrl ?? ''),
+          serverCursor: Value(serverCursor ?? 0),
+          lastSyncedAt: Value(lastSyncedAt),
+          updatedAt: nowMs,
+        ),
+      );
+      return;
+    }
+    await (update(syncMetadata)..where((t) => t.id.equals(1))).write(
+      SyncMetadataCompanion(
+        enabled: enabled != null ? Value(enabled) : const Value.absent(),
+        accountLabel:
+            accountLabel != null ? Value(accountLabel) : const Value.absent(),
+        endpointUrl:
+            endpointUrl != null ? Value(endpointUrl) : const Value.absent(),
+        serverCursor:
+            serverCursor != null ? Value(serverCursor) : const Value.absent(),
+        lastSyncedAt:
+            lastSyncedAt != null ? Value(lastSyncedAt) : const Value.absent(),
+        updatedAt: Value(nowMs),
+      ),
+    );
+  }
+
+  Future<List<SyncOutboxRow>> getPendingOutbox({int limit = 200}) {
+    return (select(syncOutbox)
+          ..orderBy([(t) => OrderingTerm.asc(t.seqId)])
+          ..limit(limit))
+        .get();
+  }
+
+  Future<void> clearOutboxUpTo(int maxSeqId) async {
+    await (delete(syncOutbox)..where((t) => t.seqId.isSmallerOrEqualValue(maxSeqId)))
+        .go();
+  }
+
+  Future<void> clearAllUserData() async {
+    final nowMs = DateTime.now().millisecondsSinceEpoch;
+    await transaction(() async {
+      await delete(transactions).go();
+      await delete(recurringRules).go();
+      await delete(wishlistItems).go();
+      await delete(importBatches).go();
+      await delete(syncOutbox).go();
+      await (update(syncMetadata)..where((t) => t.id.equals(1))).write(
+        SyncMetadataCompanion(
+          serverCursor: const Value(0),
+          updatedAt: Value(nowMs),
+        ),
+      );
+    });
   }
 
   Future<void> _recordOutbox(

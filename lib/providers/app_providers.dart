@@ -30,6 +30,10 @@ final preferencesStreamProvider = StreamProvider<UserPreferenceRow>((ref) {
   return ref.watch(databaseProvider).watchPreferences();
 });
 
+final syncMetadataStreamProvider = StreamProvider<SyncMetadataRow?>((ref) {
+  return ref.watch(databaseProvider).watchSyncMetadata();
+});
+
 class ActiveMonthNotifier extends Notifier<String> {
   @override
   String build() => monthKeyOf(DateTime.now());

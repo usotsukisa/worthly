@@ -4,6 +4,7 @@ import '../../core/domain/insights_engine.dart';
 import '../../core/theme/worthly_colors.dart';
 import '../../core/utils/money_format.dart';
 import '../../providers/app_providers.dart';
+import '../backup/backup_sync_sheet.dart';
 import '../import_csv/csv_import_sheet.dart';
 import '../recurring/recurring_sheet.dart';
 import '../shortcut/shortcut_confirm_sheet.dart';
@@ -188,6 +189,12 @@ class SettingsScreen extends ConsumerWidget {
                 label: '快捷指令',
                 trailing: '',
                 onTap: () => showShortcutGuideSheet(context),
+              ),
+              Divider(height: 1, color: c.border),
+              _SettingsNavRow(
+                label: '数据与云同步',
+                trailing: '',
+                onTap: () => showBackupSyncSheet(context),
               ),
               Divider(height: 1, color: c.border),
               _SettingsNavRow(
