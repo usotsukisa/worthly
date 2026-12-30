@@ -66,4 +66,58 @@ void main() {
     await tester.pumpAndSettle();
     await db.close();
   });
+
+  testWidgets('Phase 2 end-to-end: 2-step onboarding and shortcut confirmation',
+      (tester) async {
+    final db = AppDatabase(NativeDatabase.memory());
+    await db.ensureInitialized(seedDemoIfEmpty: false);
+    await db.updatePreferences(onboardingCompleted: false);
+
+    await tester.pumpWidget(
+      ProviderScope(
+        overrides: [databaseProvider.overrideWithValue(db)],
+        child: const WorthlyApp(),
+      ),
+    );
+    await tester.pumpAndSettle();
+
+    // Step 1: Custom monthly budget
+    expect(find.text('设置月度预算'), findsOneWidget);
+    await tester.enterText(find.byType(TextField), '5500');
+    await tester.tap(find.text('下一步'));
+    await tester.pumpAndSettle();
+
+    // Step 2: Wishlist template selection
+    expect(find.text('选 1~2 个想买的心愿'), findsOneWidget);
+    await tester.tap(find.text('开始使用'));
+    await tester.pumpAndSettle();
+
+    // Landed in main 4-tab shell with budget ¥5,500 and 1 active wish
+    expect(find.text('账单'), findsOneWidget);
+    final prefs = await db.getPreferences();
+    expect(prefs?.onboardingCompleted, isTrue);
+    expect(prefs?.defaultMonthlyBudgetCents, 550000);
+    final wishes = await db.select(db.wishlistItems).get();
+    expect(wishes.length, 1);
+
+    // Open Settings -> 快捷指令 -> 模拟唤起 -> 确认入账
+    await tester.tap(find.text('我的'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('快捷指令'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('模拟唤起'));
+    await tester.pumpAndSettle();
+    expect(find.text('确认入账'), findsOneWidget);
+
+    await tester.tap(find.text('确认入账'));
+    await tester.pumpAndSettle();
+
+    final txs = await db.getActiveTransactions();
+    expect(txs.any((t) => t.source == 'shortcut' && t.amountCents == 1850),
+        isTrue);
+
+    await tester.pumpWidget(const SizedBox.shrink());
+    await tester.pumpAndSettle();
+    await db.close();
+  });
 }

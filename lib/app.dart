@@ -1,11 +1,16 @@
-import 'package:material_ui/material_ui.dart';
+import 'dart:async';
+import 'package:app_links/app_links.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:material_ui/material_ui.dart';
 import 'core/theme/worthly_colors.dart';
 import 'core/theme/worthly_theme.dart';
 import 'features/insights/insights_screen.dart';
 import 'features/ledger/ledger_screen.dart';
+import 'features/onboarding/onboarding_screen.dart';
 import 'features/quick_entry/quick_entry_sheet.dart';
 import 'features/settings/settings_screen.dart';
+import 'features/shortcut/deep_link_parser.dart';
+import 'features/shortcut/shortcut_confirm_sheet.dart';
 import 'features/wishlist/wishlist_screen.dart';
 import 'providers/app_providers.dart';
 
@@ -20,6 +25,7 @@ class WorthlyApp extends ConsumerWidget {
       'system' => ThemeMode.system,
       _ => ThemeMode.light,
     };
+    final showOnboarding = prefs != null && !prefs.onboardingCompleted;
 
     return MaterialApp(
       title: 'Worthly 衡值',
@@ -27,7 +33,7 @@ class WorthlyApp extends ConsumerWidget {
       theme: WorthlyTheme.light(),
       darkTheme: WorthlyTheme.dark(),
       themeMode: themeMode,
-      home: const _WorthlyShell(),
+      home: showOnboarding ? const OnboardingScreen() : const _WorthlyShell(),
     );
   }
 }
@@ -39,19 +45,68 @@ class _WorthlyShell extends ConsumerStatefulWidget {
   ConsumerState<_WorthlyShell> createState() => _WorthlyShellState();
 }
 
-class _WorthlyShellState extends ConsumerState<_WorthlyShell> {
+class _WorthlyShellState extends ConsumerState<_WorthlyShell>
+    with WidgetsBindingObserver {
   bool _launchedQuickEntry = false;
+  StreamSubscription<Uri>? _linkSub;
 
   @override
   void initState() {
     super.initState();
+    WidgetsBinding.instance.addObserver(this);
     WidgetsBinding.instance.addPostFrameCallback((_) async {
-      final prefs = await ref.read(databaseProvider).getPreferences();
-      if ((prefs?.launchToEntry ?? false) && !_launchedQuickEntry && mounted) {
-        _launchedQuickEntry = true;
-        await showQuickEntrySheet(context);
+      final handledLink = await _initDeepLinks();
+      if (!handledLink && mounted) {
+        final prefs = await ref.read(databaseProvider).getPreferences();
+        if ((prefs?.launchToEntry ?? false) && !_launchedQuickEntry && mounted) {
+          _launchedQuickEntry = true;
+          await showQuickEntrySheet(context);
+        }
       }
     });
+  }
+
+  @override
+  void dispose() {
+    WidgetsBinding.instance.removeObserver(this);
+    _linkSub?.cancel();
+    super.dispose();
+  }
+
+  @override
+  void didChangeAppLifecycleState(AppLifecycleState state) {
+    if (state == AppLifecycleState.resumed) {
+      ref.read(databaseProvider).syncDueRecurringTransactions();
+    }
+  }
+
+  Future<bool> _initDeepLinks() async {
+    try {
+      final appLinks = AppLinks();
+      _linkSub = appLinks.uriLinkStream.listen(_handleIncomingUri);
+      final initial = await appLinks.getInitialLink();
+      if (initial != null && mounted) {
+        return _handleIncomingUri(initial);
+      }
+    } catch (_) {
+      // Platform channel unavailable in headless unit/widget tests.
+    }
+    return false;
+  }
+
+  bool _handleIncomingUri(Uri uri) {
+    if (!mounted) return false;
+    final parsed = DeepLinkParser.parse(uri);
+    if (parsed == null) return false;
+    if (parsed is QuickAddDeepLink) {
+      showShortcutConfirmDialog(context, parsed);
+      return true;
+    }
+    if (parsed is QuickEntryDeepLink) {
+      showQuickEntrySheet(context, initialAiMode: parsed.aiMode);
+      return true;
+    }
+    return false;
   }
 
   @override

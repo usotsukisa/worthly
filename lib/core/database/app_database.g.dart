@@ -669,6 +669,17 @@ class $TransactionsTable extends Transactions
         type: DriftSqlType.string,
         requiredDuringInsert: false,
       );
+  static const VerificationMeta _importBatchIdMeta = const VerificationMeta(
+    'importBatchId',
+  );
+  @override
+  late final GeneratedColumn<String> importBatchId = GeneratedColumn<String>(
+    'import_batch_id',
+    aliasedName,
+    true,
+    type: DriftSqlType.string,
+    requiredDuringInsert: false,
+  );
   static const VerificationMeta _createdAtMeta = const VerificationMeta(
     'createdAt',
   );
@@ -718,6 +729,7 @@ class $TransactionsTable extends Transactions
     billingPeriod,
     source,
     externalFingerprint,
+    importBatchId,
     createdAt,
     updatedAt,
     deletedAt,
@@ -846,6 +858,15 @@ class $TransactionsTable extends Transactions
         ),
       );
     }
+    if (data.containsKey('import_batch_id')) {
+      context.handle(
+        _importBatchIdMeta,
+        importBatchId.isAcceptableOrUnknown(
+          data['import_batch_id']!,
+          _importBatchIdMeta,
+        ),
+      );
+    }
     if (data.containsKey('created_at')) {
       context.handle(
         _createdAtMeta,
@@ -933,6 +954,10 @@ class $TransactionsTable extends Transactions
         DriftSqlType.string,
         data['${effectivePrefix}external_fingerprint'],
       ),
+      importBatchId: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}import_batch_id'],
+      ),
       createdAt: attachedDatabase.typeMapping.read(
         DriftSqlType.int,
         data['${effectivePrefix}created_at'],
@@ -977,6 +1002,7 @@ class TransactionRow extends DataClass implements Insertable<TransactionRow> {
   /// manual | recurring | voice_ai | shortcut | wechat_csv | alipay_csv | wishlist
   final String source;
   final String? externalFingerprint;
+  final String? importBatchId;
   final int createdAt;
   final int updatedAt;
   final int? deletedAt;
@@ -995,6 +1021,7 @@ class TransactionRow extends DataClass implements Insertable<TransactionRow> {
     this.billingPeriod,
     required this.source,
     this.externalFingerprint,
+    this.importBatchId,
     required this.createdAt,
     required this.updatedAt,
     this.deletedAt,
@@ -1027,6 +1054,9 @@ class TransactionRow extends DataClass implements Insertable<TransactionRow> {
     map['source'] = Variable<String>(source);
     if (!nullToAbsent || externalFingerprint != null) {
       map['external_fingerprint'] = Variable<String>(externalFingerprint);
+    }
+    if (!nullToAbsent || importBatchId != null) {
+      map['import_batch_id'] = Variable<String>(importBatchId);
     }
     map['created_at'] = Variable<int>(createdAt);
     map['updated_at'] = Variable<int>(updatedAt);
@@ -1064,6 +1094,9 @@ class TransactionRow extends DataClass implements Insertable<TransactionRow> {
       externalFingerprint: externalFingerprint == null && nullToAbsent
           ? const Value.absent()
           : Value(externalFingerprint),
+      importBatchId: importBatchId == null && nullToAbsent
+          ? const Value.absent()
+          : Value(importBatchId),
       createdAt: Value(createdAt),
       updatedAt: Value(updatedAt),
       deletedAt: deletedAt == null && nullToAbsent
@@ -1094,6 +1127,7 @@ class TransactionRow extends DataClass implements Insertable<TransactionRow> {
       externalFingerprint: serializer.fromJson<String?>(
         json['externalFingerprint'],
       ),
+      importBatchId: serializer.fromJson<String?>(json['importBatchId']),
       createdAt: serializer.fromJson<int>(json['createdAt']),
       updatedAt: serializer.fromJson<int>(json['updatedAt']),
       deletedAt: serializer.fromJson<int?>(json['deletedAt']),
@@ -1117,6 +1151,7 @@ class TransactionRow extends DataClass implements Insertable<TransactionRow> {
       'billingPeriod': serializer.toJson<String?>(billingPeriod),
       'source': serializer.toJson<String>(source),
       'externalFingerprint': serializer.toJson<String?>(externalFingerprint),
+      'importBatchId': serializer.toJson<String?>(importBatchId),
       'createdAt': serializer.toJson<int>(createdAt),
       'updatedAt': serializer.toJson<int>(updatedAt),
       'deletedAt': serializer.toJson<int?>(deletedAt),
@@ -1138,6 +1173,7 @@ class TransactionRow extends DataClass implements Insertable<TransactionRow> {
     Value<String?> billingPeriod = const Value.absent(),
     String? source,
     Value<String?> externalFingerprint = const Value.absent(),
+    Value<String?> importBatchId = const Value.absent(),
     int? createdAt,
     int? updatedAt,
     Value<int?> deletedAt = const Value.absent(),
@@ -1164,6 +1200,9 @@ class TransactionRow extends DataClass implements Insertable<TransactionRow> {
     externalFingerprint: externalFingerprint.present
         ? externalFingerprint.value
         : this.externalFingerprint,
+    importBatchId: importBatchId.present
+        ? importBatchId.value
+        : this.importBatchId,
     createdAt: createdAt ?? this.createdAt,
     updatedAt: updatedAt ?? this.updatedAt,
     deletedAt: deletedAt.present ? deletedAt.value : this.deletedAt,
@@ -1204,6 +1243,9 @@ class TransactionRow extends DataClass implements Insertable<TransactionRow> {
       externalFingerprint: data.externalFingerprint.present
           ? data.externalFingerprint.value
           : this.externalFingerprint,
+      importBatchId: data.importBatchId.present
+          ? data.importBatchId.value
+          : this.importBatchId,
       createdAt: data.createdAt.present ? data.createdAt.value : this.createdAt,
       updatedAt: data.updatedAt.present ? data.updatedAt.value : this.updatedAt,
       deletedAt: data.deletedAt.present ? data.deletedAt.value : this.deletedAt,
@@ -1227,6 +1269,7 @@ class TransactionRow extends DataClass implements Insertable<TransactionRow> {
           ..write('billingPeriod: $billingPeriod, ')
           ..write('source: $source, ')
           ..write('externalFingerprint: $externalFingerprint, ')
+          ..write('importBatchId: $importBatchId, ')
           ..write('createdAt: $createdAt, ')
           ..write('updatedAt: $updatedAt, ')
           ..write('deletedAt: $deletedAt')
@@ -1250,6 +1293,7 @@ class TransactionRow extends DataClass implements Insertable<TransactionRow> {
     billingPeriod,
     source,
     externalFingerprint,
+    importBatchId,
     createdAt,
     updatedAt,
     deletedAt,
@@ -1272,6 +1316,7 @@ class TransactionRow extends DataClass implements Insertable<TransactionRow> {
           other.billingPeriod == this.billingPeriod &&
           other.source == this.source &&
           other.externalFingerprint == this.externalFingerprint &&
+          other.importBatchId == this.importBatchId &&
           other.createdAt == this.createdAt &&
           other.updatedAt == this.updatedAt &&
           other.deletedAt == this.deletedAt);
@@ -1292,6 +1337,7 @@ class TransactionsCompanion extends UpdateCompanion<TransactionRow> {
   final Value<String?> billingPeriod;
   final Value<String> source;
   final Value<String?> externalFingerprint;
+  final Value<String?> importBatchId;
   final Value<int> createdAt;
   final Value<int> updatedAt;
   final Value<int?> deletedAt;
@@ -1311,6 +1357,7 @@ class TransactionsCompanion extends UpdateCompanion<TransactionRow> {
     this.billingPeriod = const Value.absent(),
     this.source = const Value.absent(),
     this.externalFingerprint = const Value.absent(),
+    this.importBatchId = const Value.absent(),
     this.createdAt = const Value.absent(),
     this.updatedAt = const Value.absent(),
     this.deletedAt = const Value.absent(),
@@ -1331,6 +1378,7 @@ class TransactionsCompanion extends UpdateCompanion<TransactionRow> {
     this.billingPeriod = const Value.absent(),
     this.source = const Value.absent(),
     this.externalFingerprint = const Value.absent(),
+    this.importBatchId = const Value.absent(),
     required int createdAt,
     required int updatedAt,
     this.deletedAt = const Value.absent(),
@@ -1357,6 +1405,7 @@ class TransactionsCompanion extends UpdateCompanion<TransactionRow> {
     Expression<String>? billingPeriod,
     Expression<String>? source,
     Expression<String>? externalFingerprint,
+    Expression<String>? importBatchId,
     Expression<int>? createdAt,
     Expression<int>? updatedAt,
     Expression<int>? deletedAt,
@@ -1378,6 +1427,7 @@ class TransactionsCompanion extends UpdateCompanion<TransactionRow> {
       if (source != null) 'source': source,
       if (externalFingerprint != null)
         'external_fingerprint': externalFingerprint,
+      if (importBatchId != null) 'import_batch_id': importBatchId,
       if (createdAt != null) 'created_at': createdAt,
       if (updatedAt != null) 'updated_at': updatedAt,
       if (deletedAt != null) 'deleted_at': deletedAt,
@@ -1400,6 +1450,7 @@ class TransactionsCompanion extends UpdateCompanion<TransactionRow> {
     Value<String?>? billingPeriod,
     Value<String>? source,
     Value<String?>? externalFingerprint,
+    Value<String?>? importBatchId,
     Value<int>? createdAt,
     Value<int>? updatedAt,
     Value<int?>? deletedAt,
@@ -1420,6 +1471,7 @@ class TransactionsCompanion extends UpdateCompanion<TransactionRow> {
       billingPeriod: billingPeriod ?? this.billingPeriod,
       source: source ?? this.source,
       externalFingerprint: externalFingerprint ?? this.externalFingerprint,
+      importBatchId: importBatchId ?? this.importBatchId,
       createdAt: createdAt ?? this.createdAt,
       updatedAt: updatedAt ?? this.updatedAt,
       deletedAt: deletedAt ?? this.deletedAt,
@@ -1472,6 +1524,9 @@ class TransactionsCompanion extends UpdateCompanion<TransactionRow> {
     if (externalFingerprint.present) {
       map['external_fingerprint'] = Variable<String>(externalFingerprint.value);
     }
+    if (importBatchId.present) {
+      map['import_batch_id'] = Variable<String>(importBatchId.value);
+    }
     if (createdAt.present) {
       map['created_at'] = Variable<int>(createdAt.value);
     }
@@ -1504,6 +1559,7 @@ class TransactionsCompanion extends UpdateCompanion<TransactionRow> {
           ..write('billingPeriod: $billingPeriod, ')
           ..write('source: $source, ')
           ..write('externalFingerprint: $externalFingerprint, ')
+          ..write('importBatchId: $importBatchId, ')
           ..write('createdAt: $createdAt, ')
           ..write('updatedAt: $updatedAt, ')
           ..write('deletedAt: $deletedAt, ')
@@ -3331,6 +3387,435 @@ class UserPreferencesCompanion extends UpdateCompanion<UserPreferenceRow> {
   }
 }
 
+class $ImportBatchesTable extends ImportBatches
+    with TableInfo<$ImportBatchesTable, ImportBatchRow> {
+  @override
+  final GeneratedDatabase attachedDatabase;
+  final String? _alias;
+  $ImportBatchesTable(this.attachedDatabase, [this._alias]);
+  static const VerificationMeta _idMeta = const VerificationMeta('id');
+  @override
+  late final GeneratedColumn<String> id = GeneratedColumn<String>(
+    'id',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _sourceMeta = const VerificationMeta('source');
+  @override
+  late final GeneratedColumn<String> source = GeneratedColumn<String>(
+    'source',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _fileNameMeta = const VerificationMeta(
+    'fileName',
+  );
+  @override
+  late final GeneratedColumn<String> fileName = GeneratedColumn<String>(
+    'file_name',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _importedCountMeta = const VerificationMeta(
+    'importedCount',
+  );
+  @override
+  late final GeneratedColumn<int> importedCount = GeneratedColumn<int>(
+    'imported_count',
+    aliasedName,
+    false,
+    type: DriftSqlType.int,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _skippedDuplicateCountMeta =
+      const VerificationMeta('skippedDuplicateCount');
+  @override
+  late final GeneratedColumn<int> skippedDuplicateCount = GeneratedColumn<int>(
+    'skipped_duplicate_count',
+    aliasedName,
+    false,
+    type: DriftSqlType.int,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _createdAtMeta = const VerificationMeta(
+    'createdAt',
+  );
+  @override
+  late final GeneratedColumn<int> createdAt = GeneratedColumn<int>(
+    'created_at',
+    aliasedName,
+    false,
+    type: DriftSqlType.int,
+    requiredDuringInsert: true,
+  );
+  @override
+  List<GeneratedColumn> get $columns => [
+    id,
+    source,
+    fileName,
+    importedCount,
+    skippedDuplicateCount,
+    createdAt,
+  ];
+  @override
+  String get aliasedName => _alias ?? actualTableName;
+  @override
+  String get actualTableName => $name;
+  static const String $name = 'import_batches';
+  @override
+  VerificationContext validateIntegrity(
+    Insertable<ImportBatchRow> instance, {
+    bool isInserting = false,
+  }) {
+    final context = VerificationContext();
+    final data = instance.toColumns(true);
+    if (data.containsKey('id')) {
+      context.handle(_idMeta, id.isAcceptableOrUnknown(data['id']!, _idMeta));
+    } else if (isInserting) {
+      context.missing(_idMeta);
+    }
+    if (data.containsKey('source')) {
+      context.handle(
+        _sourceMeta,
+        source.isAcceptableOrUnknown(data['source']!, _sourceMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_sourceMeta);
+    }
+    if (data.containsKey('file_name')) {
+      context.handle(
+        _fileNameMeta,
+        fileName.isAcceptableOrUnknown(data['file_name']!, _fileNameMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_fileNameMeta);
+    }
+    if (data.containsKey('imported_count')) {
+      context.handle(
+        _importedCountMeta,
+        importedCount.isAcceptableOrUnknown(
+          data['imported_count']!,
+          _importedCountMeta,
+        ),
+      );
+    } else if (isInserting) {
+      context.missing(_importedCountMeta);
+    }
+    if (data.containsKey('skipped_duplicate_count')) {
+      context.handle(
+        _skippedDuplicateCountMeta,
+        skippedDuplicateCount.isAcceptableOrUnknown(
+          data['skipped_duplicate_count']!,
+          _skippedDuplicateCountMeta,
+        ),
+      );
+    } else if (isInserting) {
+      context.missing(_skippedDuplicateCountMeta);
+    }
+    if (data.containsKey('created_at')) {
+      context.handle(
+        _createdAtMeta,
+        createdAt.isAcceptableOrUnknown(data['created_at']!, _createdAtMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_createdAtMeta);
+    }
+    return context;
+  }
+
+  @override
+  Set<GeneratedColumn> get $primaryKey => {id};
+  @override
+  ImportBatchRow map(Map<String, dynamic> data, {String? tablePrefix}) {
+    final effectivePrefix = tablePrefix != null ? '$tablePrefix.' : '';
+    return ImportBatchRow(
+      id: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}id'],
+      )!,
+      source: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}source'],
+      )!,
+      fileName: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}file_name'],
+      )!,
+      importedCount: attachedDatabase.typeMapping.read(
+        DriftSqlType.int,
+        data['${effectivePrefix}imported_count'],
+      )!,
+      skippedDuplicateCount: attachedDatabase.typeMapping.read(
+        DriftSqlType.int,
+        data['${effectivePrefix}skipped_duplicate_count'],
+      )!,
+      createdAt: attachedDatabase.typeMapping.read(
+        DriftSqlType.int,
+        data['${effectivePrefix}created_at'],
+      )!,
+    );
+  }
+
+  @override
+  $ImportBatchesTable createAlias(String alias) {
+    return $ImportBatchesTable(attachedDatabase, alias);
+  }
+}
+
+class ImportBatchRow extends DataClass implements Insertable<ImportBatchRow> {
+  final String id;
+  final String source;
+  final String fileName;
+  final int importedCount;
+  final int skippedDuplicateCount;
+  final int createdAt;
+  const ImportBatchRow({
+    required this.id,
+    required this.source,
+    required this.fileName,
+    required this.importedCount,
+    required this.skippedDuplicateCount,
+    required this.createdAt,
+  });
+  @override
+  Map<String, Expression> toColumns(bool nullToAbsent) {
+    final map = <String, Expression>{};
+    map['id'] = Variable<String>(id);
+    map['source'] = Variable<String>(source);
+    map['file_name'] = Variable<String>(fileName);
+    map['imported_count'] = Variable<int>(importedCount);
+    map['skipped_duplicate_count'] = Variable<int>(skippedDuplicateCount);
+    map['created_at'] = Variable<int>(createdAt);
+    return map;
+  }
+
+  ImportBatchesCompanion toCompanion(bool nullToAbsent) {
+    return ImportBatchesCompanion(
+      id: Value(id),
+      source: Value(source),
+      fileName: Value(fileName),
+      importedCount: Value(importedCount),
+      skippedDuplicateCount: Value(skippedDuplicateCount),
+      createdAt: Value(createdAt),
+    );
+  }
+
+  factory ImportBatchRow.fromJson(
+    Map<String, dynamic> json, {
+    ValueSerializer? serializer,
+  }) {
+    serializer ??= driftRuntimeOptions.defaultSerializer;
+    return ImportBatchRow(
+      id: serializer.fromJson<String>(json['id']),
+      source: serializer.fromJson<String>(json['source']),
+      fileName: serializer.fromJson<String>(json['fileName']),
+      importedCount: serializer.fromJson<int>(json['importedCount']),
+      skippedDuplicateCount: serializer.fromJson<int>(
+        json['skippedDuplicateCount'],
+      ),
+      createdAt: serializer.fromJson<int>(json['createdAt']),
+    );
+  }
+  @override
+  Map<String, dynamic> toJson({ValueSerializer? serializer}) {
+    serializer ??= driftRuntimeOptions.defaultSerializer;
+    return <String, dynamic>{
+      'id': serializer.toJson<String>(id),
+      'source': serializer.toJson<String>(source),
+      'fileName': serializer.toJson<String>(fileName),
+      'importedCount': serializer.toJson<int>(importedCount),
+      'skippedDuplicateCount': serializer.toJson<int>(skippedDuplicateCount),
+      'createdAt': serializer.toJson<int>(createdAt),
+    };
+  }
+
+  ImportBatchRow copyWith({
+    String? id,
+    String? source,
+    String? fileName,
+    int? importedCount,
+    int? skippedDuplicateCount,
+    int? createdAt,
+  }) => ImportBatchRow(
+    id: id ?? this.id,
+    source: source ?? this.source,
+    fileName: fileName ?? this.fileName,
+    importedCount: importedCount ?? this.importedCount,
+    skippedDuplicateCount: skippedDuplicateCount ?? this.skippedDuplicateCount,
+    createdAt: createdAt ?? this.createdAt,
+  );
+  ImportBatchRow copyWithCompanion(ImportBatchesCompanion data) {
+    return ImportBatchRow(
+      id: data.id.present ? data.id.value : this.id,
+      source: data.source.present ? data.source.value : this.source,
+      fileName: data.fileName.present ? data.fileName.value : this.fileName,
+      importedCount: data.importedCount.present
+          ? data.importedCount.value
+          : this.importedCount,
+      skippedDuplicateCount: data.skippedDuplicateCount.present
+          ? data.skippedDuplicateCount.value
+          : this.skippedDuplicateCount,
+      createdAt: data.createdAt.present ? data.createdAt.value : this.createdAt,
+    );
+  }
+
+  @override
+  String toString() {
+    return (StringBuffer('ImportBatchRow(')
+          ..write('id: $id, ')
+          ..write('source: $source, ')
+          ..write('fileName: $fileName, ')
+          ..write('importedCount: $importedCount, ')
+          ..write('skippedDuplicateCount: $skippedDuplicateCount, ')
+          ..write('createdAt: $createdAt')
+          ..write(')'))
+        .toString();
+  }
+
+  @override
+  int get hashCode => Object.hash(
+    id,
+    source,
+    fileName,
+    importedCount,
+    skippedDuplicateCount,
+    createdAt,
+  );
+  @override
+  bool operator ==(Object other) =>
+      identical(this, other) ||
+      (other is ImportBatchRow &&
+          other.id == this.id &&
+          other.source == this.source &&
+          other.fileName == this.fileName &&
+          other.importedCount == this.importedCount &&
+          other.skippedDuplicateCount == this.skippedDuplicateCount &&
+          other.createdAt == this.createdAt);
+}
+
+class ImportBatchesCompanion extends UpdateCompanion<ImportBatchRow> {
+  final Value<String> id;
+  final Value<String> source;
+  final Value<String> fileName;
+  final Value<int> importedCount;
+  final Value<int> skippedDuplicateCount;
+  final Value<int> createdAt;
+  final Value<int> rowid;
+  const ImportBatchesCompanion({
+    this.id = const Value.absent(),
+    this.source = const Value.absent(),
+    this.fileName = const Value.absent(),
+    this.importedCount = const Value.absent(),
+    this.skippedDuplicateCount = const Value.absent(),
+    this.createdAt = const Value.absent(),
+    this.rowid = const Value.absent(),
+  });
+  ImportBatchesCompanion.insert({
+    required String id,
+    required String source,
+    required String fileName,
+    required int importedCount,
+    required int skippedDuplicateCount,
+    required int createdAt,
+    this.rowid = const Value.absent(),
+  }) : id = Value(id),
+       source = Value(source),
+       fileName = Value(fileName),
+       importedCount = Value(importedCount),
+       skippedDuplicateCount = Value(skippedDuplicateCount),
+       createdAt = Value(createdAt);
+  static Insertable<ImportBatchRow> custom({
+    Expression<String>? id,
+    Expression<String>? source,
+    Expression<String>? fileName,
+    Expression<int>? importedCount,
+    Expression<int>? skippedDuplicateCount,
+    Expression<int>? createdAt,
+    Expression<int>? rowid,
+  }) {
+    return RawValuesInsertable({
+      if (id != null) 'id': id,
+      if (source != null) 'source': source,
+      if (fileName != null) 'file_name': fileName,
+      if (importedCount != null) 'imported_count': importedCount,
+      if (skippedDuplicateCount != null)
+        'skipped_duplicate_count': skippedDuplicateCount,
+      if (createdAt != null) 'created_at': createdAt,
+      if (rowid != null) 'rowid': rowid,
+    });
+  }
+
+  ImportBatchesCompanion copyWith({
+    Value<String>? id,
+    Value<String>? source,
+    Value<String>? fileName,
+    Value<int>? importedCount,
+    Value<int>? skippedDuplicateCount,
+    Value<int>? createdAt,
+    Value<int>? rowid,
+  }) {
+    return ImportBatchesCompanion(
+      id: id ?? this.id,
+      source: source ?? this.source,
+      fileName: fileName ?? this.fileName,
+      importedCount: importedCount ?? this.importedCount,
+      skippedDuplicateCount:
+          skippedDuplicateCount ?? this.skippedDuplicateCount,
+      createdAt: createdAt ?? this.createdAt,
+      rowid: rowid ?? this.rowid,
+    );
+  }
+
+  @override
+  Map<String, Expression> toColumns(bool nullToAbsent) {
+    final map = <String, Expression>{};
+    if (id.present) {
+      map['id'] = Variable<String>(id.value);
+    }
+    if (source.present) {
+      map['source'] = Variable<String>(source.value);
+    }
+    if (fileName.present) {
+      map['file_name'] = Variable<String>(fileName.value);
+    }
+    if (importedCount.present) {
+      map['imported_count'] = Variable<int>(importedCount.value);
+    }
+    if (skippedDuplicateCount.present) {
+      map['skipped_duplicate_count'] = Variable<int>(
+        skippedDuplicateCount.value,
+      );
+    }
+    if (createdAt.present) {
+      map['created_at'] = Variable<int>(createdAt.value);
+    }
+    if (rowid.present) {
+      map['rowid'] = Variable<int>(rowid.value);
+    }
+    return map;
+  }
+
+  @override
+  String toString() {
+    return (StringBuffer('ImportBatchesCompanion(')
+          ..write('id: $id, ')
+          ..write('source: $source, ')
+          ..write('fileName: $fileName, ')
+          ..write('importedCount: $importedCount, ')
+          ..write('skippedDuplicateCount: $skippedDuplicateCount, ')
+          ..write('createdAt: $createdAt, ')
+          ..write('rowid: $rowid')
+          ..write(')'))
+        .toString();
+  }
+}
+
 class $SyncOutboxTable extends SyncOutbox
     with TableInfo<$SyncOutboxTable, SyncOutboxRow> {
   @override
@@ -3704,6 +4189,7 @@ abstract class _$AppDatabase extends GeneratedDatabase {
   late final $UserPreferencesTable userPreferences = $UserPreferencesTable(
     this,
   );
+  late final $ImportBatchesTable importBatches = $ImportBatchesTable(this);
   late final $SyncOutboxTable syncOutbox = $SyncOutboxTable(this);
   @override
   Iterable<TableInfo<Table, Object?>> get allTables =>
@@ -3715,6 +4201,7 @@ abstract class _$AppDatabase extends GeneratedDatabase {
     recurringRules,
     wishlistItems,
     userPreferences,
+    importBatches,
     syncOutbox,
   ];
 }
@@ -4187,6 +4674,7 @@ typedef $$TransactionsTableCreateCompanionBuilder =
       Value<String?> billingPeriod,
       Value<String> source,
       Value<String?> externalFingerprint,
+      Value<String?> importBatchId,
       required int createdAt,
       required int updatedAt,
       Value<int?> deletedAt,
@@ -4208,6 +4696,7 @@ typedef $$TransactionsTableUpdateCompanionBuilder =
       Value<String?> billingPeriod,
       Value<String> source,
       Value<String?> externalFingerprint,
+      Value<String?> importBatchId,
       Value<int> createdAt,
       Value<int> updatedAt,
       Value<int?> deletedAt,
@@ -4307,6 +4796,11 @@ class $$TransactionsTableFilterComposer
 
   ColumnFilters<String> get externalFingerprint => $composableBuilder(
     column: $table.externalFingerprint,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get importBatchId => $composableBuilder(
+    column: $table.importBatchId,
     builder: (column) => ColumnFilters(column),
   );
 
@@ -4423,6 +4917,11 @@ class $$TransactionsTableOrderingComposer
     builder: (column) => ColumnOrderings(column),
   );
 
+  ColumnOrderings<String> get importBatchId => $composableBuilder(
+    column: $table.importBatchId,
+    builder: (column) => ColumnOrderings(column),
+  );
+
   ColumnOrderings<int> get createdAt => $composableBuilder(
     column: $table.createdAt,
     builder: (column) => ColumnOrderings(column),
@@ -4528,6 +5027,11 @@ class $$TransactionsTableAnnotationComposer
     builder: (column) => column,
   );
 
+  GeneratedColumn<String> get importBatchId => $composableBuilder(
+    column: $table.importBatchId,
+    builder: (column) => column,
+  );
+
   GeneratedColumn<int> get createdAt =>
       $composableBuilder(column: $table.createdAt, builder: (column) => column);
 
@@ -4603,6 +5107,7 @@ class $$TransactionsTableTableManager
                 Value<String?> billingPeriod = const Value.absent(),
                 Value<String> source = const Value.absent(),
                 Value<String?> externalFingerprint = const Value.absent(),
+                Value<String?> importBatchId = const Value.absent(),
                 Value<int> createdAt = const Value.absent(),
                 Value<int> updatedAt = const Value.absent(),
                 Value<int?> deletedAt = const Value.absent(),
@@ -4622,6 +5127,7 @@ class $$TransactionsTableTableManager
                 billingPeriod: billingPeriod,
                 source: source,
                 externalFingerprint: externalFingerprint,
+                importBatchId: importBatchId,
                 createdAt: createdAt,
                 updatedAt: updatedAt,
                 deletedAt: deletedAt,
@@ -4643,6 +5149,7 @@ class $$TransactionsTableTableManager
                 Value<String?> billingPeriod = const Value.absent(),
                 Value<String> source = const Value.absent(),
                 Value<String?> externalFingerprint = const Value.absent(),
+                Value<String?> importBatchId = const Value.absent(),
                 required int createdAt,
                 required int updatedAt,
                 Value<int?> deletedAt = const Value.absent(),
@@ -4662,6 +5169,7 @@ class $$TransactionsTableTableManager
                 billingPeriod: billingPeriod,
                 source: source,
                 externalFingerprint: externalFingerprint,
+                importBatchId: importBatchId,
                 createdAt: createdAt,
                 updatedAt: updatedAt,
                 deletedAt: deletedAt,
@@ -5758,6 +6266,238 @@ typedef $$UserPreferencesTableProcessedTableManager =
       UserPreferenceRow,
       PrefetchHooks Function()
     >;
+typedef $$ImportBatchesTableCreateCompanionBuilder =
+    ImportBatchesCompanion Function({
+      required String id,
+      required String source,
+      required String fileName,
+      required int importedCount,
+      required int skippedDuplicateCount,
+      required int createdAt,
+      Value<int> rowid,
+    });
+typedef $$ImportBatchesTableUpdateCompanionBuilder =
+    ImportBatchesCompanion Function({
+      Value<String> id,
+      Value<String> source,
+      Value<String> fileName,
+      Value<int> importedCount,
+      Value<int> skippedDuplicateCount,
+      Value<int> createdAt,
+      Value<int> rowid,
+    });
+
+class $$ImportBatchesTableFilterComposer
+    extends Composer<_$AppDatabase, $ImportBatchesTable> {
+  $$ImportBatchesTableFilterComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  ColumnFilters<String> get id => $composableBuilder(
+    column: $table.id,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get source => $composableBuilder(
+    column: $table.source,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get fileName => $composableBuilder(
+    column: $table.fileName,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<int> get importedCount => $composableBuilder(
+    column: $table.importedCount,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<int> get skippedDuplicateCount => $composableBuilder(
+    column: $table.skippedDuplicateCount,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<int> get createdAt => $composableBuilder(
+    column: $table.createdAt,
+    builder: (column) => ColumnFilters(column),
+  );
+}
+
+class $$ImportBatchesTableOrderingComposer
+    extends Composer<_$AppDatabase, $ImportBatchesTable> {
+  $$ImportBatchesTableOrderingComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  ColumnOrderings<String> get id => $composableBuilder(
+    column: $table.id,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get source => $composableBuilder(
+    column: $table.source,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get fileName => $composableBuilder(
+    column: $table.fileName,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<int> get importedCount => $composableBuilder(
+    column: $table.importedCount,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<int> get skippedDuplicateCount => $composableBuilder(
+    column: $table.skippedDuplicateCount,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<int> get createdAt => $composableBuilder(
+    column: $table.createdAt,
+    builder: (column) => ColumnOrderings(column),
+  );
+}
+
+class $$ImportBatchesTableAnnotationComposer
+    extends Composer<_$AppDatabase, $ImportBatchesTable> {
+  $$ImportBatchesTableAnnotationComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  GeneratedColumn<String> get id =>
+      $composableBuilder(column: $table.id, builder: (column) => column);
+
+  GeneratedColumn<String> get source =>
+      $composableBuilder(column: $table.source, builder: (column) => column);
+
+  GeneratedColumn<String> get fileName =>
+      $composableBuilder(column: $table.fileName, builder: (column) => column);
+
+  GeneratedColumn<int> get importedCount => $composableBuilder(
+    column: $table.importedCount,
+    builder: (column) => column,
+  );
+
+  GeneratedColumn<int> get skippedDuplicateCount => $composableBuilder(
+    column: $table.skippedDuplicateCount,
+    builder: (column) => column,
+  );
+
+  GeneratedColumn<int> get createdAt =>
+      $composableBuilder(column: $table.createdAt, builder: (column) => column);
+}
+
+class $$ImportBatchesTableTableManager
+    extends
+        RootTableManager<
+          _$AppDatabase,
+          $ImportBatchesTable,
+          ImportBatchRow,
+          $$ImportBatchesTableFilterComposer,
+          $$ImportBatchesTableOrderingComposer,
+          $$ImportBatchesTableAnnotationComposer,
+          $$ImportBatchesTableCreateCompanionBuilder,
+          $$ImportBatchesTableUpdateCompanionBuilder,
+          (
+            ImportBatchRow,
+            BaseReferences<_$AppDatabase, $ImportBatchesTable, ImportBatchRow>,
+          ),
+          ImportBatchRow,
+          PrefetchHooks Function()
+        > {
+  $$ImportBatchesTableTableManager(_$AppDatabase db, $ImportBatchesTable table)
+    : super(
+        TableManagerState(
+          db: db,
+          table: table,
+          createFilteringComposer: () =>
+              $$ImportBatchesTableFilterComposer($db: db, $table: table),
+          createOrderingComposer: () =>
+              $$ImportBatchesTableOrderingComposer($db: db, $table: table),
+          createComputedFieldComposer: () =>
+              $$ImportBatchesTableAnnotationComposer($db: db, $table: table),
+          updateCompanionCallback:
+              ({
+                Value<String> id = const Value.absent(),
+                Value<String> source = const Value.absent(),
+                Value<String> fileName = const Value.absent(),
+                Value<int> importedCount = const Value.absent(),
+                Value<int> skippedDuplicateCount = const Value.absent(),
+                Value<int> createdAt = const Value.absent(),
+                Value<int> rowid = const Value.absent(),
+              }) => ImportBatchesCompanion(
+                id: id,
+                source: source,
+                fileName: fileName,
+                importedCount: importedCount,
+                skippedDuplicateCount: skippedDuplicateCount,
+                createdAt: createdAt,
+                rowid: rowid,
+              ),
+          createCompanionCallback:
+              ({
+                required String id,
+                required String source,
+                required String fileName,
+                required int importedCount,
+                required int skippedDuplicateCount,
+                required int createdAt,
+                Value<int> rowid = const Value.absent(),
+              }) => ImportBatchesCompanion.insert(
+                id: id,
+                source: source,
+                fileName: fileName,
+                importedCount: importedCount,
+                skippedDuplicateCount: skippedDuplicateCount,
+                createdAt: createdAt,
+                rowid: rowid,
+              ),
+          withReferenceMapper: (p0) => p0
+              .map(
+                (e) => (
+                  e.readTable<$ImportBatchesTable, ImportBatchRow>(table),
+                  BaseReferences<
+                    _$AppDatabase,
+                    $ImportBatchesTable,
+                    ImportBatchRow
+                  >(db, table, e),
+                ),
+              )
+              .toList(),
+          prefetchHooksCallback: null,
+        ),
+      );
+}
+
+typedef $$ImportBatchesTableProcessedTableManager =
+    ProcessedTableManager<
+      _$AppDatabase,
+      $ImportBatchesTable,
+      ImportBatchRow,
+      $$ImportBatchesTableFilterComposer,
+      $$ImportBatchesTableOrderingComposer,
+      $$ImportBatchesTableAnnotationComposer,
+      $$ImportBatchesTableCreateCompanionBuilder,
+      $$ImportBatchesTableUpdateCompanionBuilder,
+      (
+        ImportBatchRow,
+        BaseReferences<_$AppDatabase, $ImportBatchesTable, ImportBatchRow>,
+      ),
+      ImportBatchRow,
+      PrefetchHooks Function()
+    >;
 typedef $$SyncOutboxTableCreateCompanionBuilder = SyncOutboxCompanion Function({
   Value<int> seqId,
   required String entityType,
@@ -5977,6 +6717,8 @@ class $AppDatabaseManager {
       $$WishlistItemsTableTableManager(_db, _db.wishlistItems);
   $$UserPreferencesTableTableManager get userPreferences =>
       $$UserPreferencesTableTableManager(_db, _db.userPreferences);
+  $$ImportBatchesTableTableManager get importBatches =>
+      $$ImportBatchesTableTableManager(_db, _db.importBatches);
   $$SyncOutboxTableTableManager get syncOutbox =>
       $$SyncOutboxTableTableManager(_db, _db.syncOutbox);
 }

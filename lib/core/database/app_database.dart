@@ -52,6 +52,7 @@ class Transactions extends Table {
   /// manual | recurring | voice_ai | shortcut | wechat_csv | alipay_csv | wishlist
   TextColumn get source => text().withDefault(const Constant('manual'))();
   TextColumn get externalFingerprint => text().nullable()();
+  TextColumn get importBatchId => text().nullable()();
   IntColumn get createdAt => integer()();
   IntColumn get updatedAt => integer()();
   IntColumn get deletedAt => integer().nullable()();
@@ -122,6 +123,19 @@ class UserPreferences extends Table {
   Set<Column> get primaryKey => {id};
 }
 
+@DataClassName('ImportBatchRow')
+class ImportBatches extends Table {
+  TextColumn get id => text()();
+  TextColumn get source => text()(); // wechat_csv | alipay_csv
+  TextColumn get fileName => text()();
+  IntColumn get importedCount => integer()();
+  IntColumn get skippedDuplicateCount => integer()();
+  IntColumn get createdAt => integer()();
+
+  @override
+  Set<Column> get primaryKey => {id};
+}
+
 @DataClassName('SyncOutboxRow')
 class SyncOutbox extends Table {
   IntColumn get seqId => integer().autoIncrement()();
@@ -141,6 +155,7 @@ class SyncOutbox extends Table {
   RecurringRules,
   WishlistItems,
   UserPreferences,
+  ImportBatches,
   SyncOutbox,
 ])
 class AppDatabase extends _$AppDatabase {
@@ -148,32 +163,48 @@ class AppDatabase extends _$AppDatabase {
       : super(executor ?? driftDatabase(name: 'worthly_local_db'));
 
   @override
-  int get schemaVersion => 1;
+  int get schemaVersion => 2;
 
   @override
   MigrationStrategy get migration => MigrationStrategy(
         onCreate: (m) async {
           await m.createAll();
-          await customStatement(
-            'CREATE INDEX IF NOT EXISTS idx_tx_occurred_at '
-            'ON transactions (deleted_at, occurred_at DESC)',
-          );
-          await customStatement(
-            'CREATE INDEX IF NOT EXISTS idx_tx_status_month '
-            'ON transactions (deleted_at, value_status, occurred_at DESC)',
-          );
-          await customStatement(
-            'CREATE UNIQUE INDEX IF NOT EXISTS idx_tx_recurring_period '
-            'ON transactions (recurring_rule_id, billing_period) '
-            'WHERE recurring_rule_id IS NOT NULL AND deleted_at IS NULL',
-          );
-          await customStatement(
-            'CREATE INDEX IF NOT EXISTS idx_tx_wishlist '
-            'ON transactions (wishlist_item_id) '
-            'WHERE wishlist_item_id IS NOT NULL',
-          );
+          await _createIndexes();
+        },
+        onUpgrade: (m, from, to) async {
+          if (from < 2) {
+            await m.addColumn(transactions, transactions.importBatchId);
+            await m.createTable(importBatches);
+            await _createIndexes();
+          }
         },
       );
+
+  Future<void> _createIndexes() async {
+    await customStatement(
+      'CREATE INDEX IF NOT EXISTS idx_tx_occurred_at '
+      'ON transactions (deleted_at, occurred_at DESC)',
+    );
+    await customStatement(
+      'CREATE INDEX IF NOT EXISTS idx_tx_status_month '
+      'ON transactions (deleted_at, value_status, occurred_at DESC)',
+    );
+    await customStatement(
+      'CREATE UNIQUE INDEX IF NOT EXISTS idx_tx_recurring_period '
+      'ON transactions (recurring_rule_id, billing_period) '
+      'WHERE recurring_rule_id IS NOT NULL AND deleted_at IS NULL',
+    );
+    await customStatement(
+      'CREATE INDEX IF NOT EXISTS idx_tx_fingerprint '
+      'ON transactions (external_fingerprint) '
+      'WHERE external_fingerprint IS NOT NULL AND deleted_at IS NULL',
+    );
+    await customStatement(
+      'CREATE INDEX IF NOT EXISTS idx_tx_wishlist '
+      'ON transactions (wishlist_item_id) '
+      'WHERE wishlist_item_id IS NOT NULL',
+    );
+  }
 
   // ---------------------------------------------------------------------------
   // BOOTSTRAP & SEED DATA
@@ -980,6 +1011,131 @@ class AppDatabase extends _$AppDatabase {
   }
 
   // ---------------------------------------------------------------------------
+  // CSV IMPORT BATCHES & DEDUP QUERIES
+  // ---------------------------------------------------------------------------
+
+  Future<Set<String>> getExistingFingerprints() async {
+    final rows = await (select(transactions)
+          ..where((t) =>
+              t.deletedAt.isNull() & t.externalFingerprint.isNotNull()))
+        .get();
+    return rows
+        .map((r) => r.externalFingerprint)
+        .whereType<String>()
+        .toSet();
+  }
+
+  Future<List<TransactionRow>> getActiveTransactions() {
+    return (select(transactions)
+          ..where((t) => t.deletedAt.isNull())
+          ..orderBy([(t) => OrderingTerm.desc(t.occurredAt)]))
+        .get();
+  }
+
+  Future<List<RecurringRuleRow>> getActiveRecurringRules() {
+    return (select(recurringRules)
+          ..where((t) => t.deletedAt.isNull() & t.status.equals('active')))
+        .get();
+  }
+
+  Future<({String batchId, int importedCount, int createdRecurringCount})>
+      commitCsvImportBatch({
+    required String source,
+    required String fileName,
+    required int skippedDuplicateCount,
+    required List<
+            ({
+              String type,
+              int amountCents,
+              String categoryId,
+              DateTime occurredAt,
+              String note,
+              String externalFingerprint,
+            })>
+        items,
+    List<
+            ({
+              String title,
+              int amountCents,
+              String categoryId,
+              int billingDay,
+            })>
+        newRecurringRules = const [],
+  }) async {
+    final nowMs = DateTime.now().millisecondsSinceEpoch;
+    final batchId = newUuidV7();
+    var createdRecurring = 0;
+
+    await transaction(() async {
+      await into(importBatches).insert(
+        ImportBatchesCompanion.insert(
+          id: batchId,
+          source: source,
+          fileName: fileName,
+          importedCount: items.length,
+          skippedDuplicateCount: skippedDuplicateCount,
+          createdAt: nowMs,
+        ),
+      );
+
+      final createdRuleMap = <String, String>{};
+      for (final r in newRecurringRules) {
+        final ruleId = newUuidV7();
+        await into(recurringRules).insert(
+          RecurringRulesCompanion.insert(
+            id: ruleId,
+            title: r.title,
+            amountCents: r.amountCents,
+            categoryId: r.categoryId,
+            cycle: const Value('monthly'),
+            billingDay: r.billingDay.clamp(1, 31),
+            status: const Value('active'),
+            startedAt: nowMs,
+            updatedAt: nowMs,
+          ),
+        );
+        await _recordOutbox('recurring_rules', ruleId, 'upsert', nowMs);
+        createdRuleMap['${r.title.toLowerCase()}|${r.amountCents}'] = ruleId;
+        createdRecurring++;
+      }
+
+      for (final item in items) {
+        final txId = newUuidV7();
+        final matchedRuleId =
+            createdRuleMap['${item.note.toLowerCase()}|${item.amountCents}'];
+        await into(transactions).insert(
+          TransactionsCompanion.insert(
+            id: txId,
+            type: item.type,
+            amountCents: item.amountCents,
+            categoryId: item.categoryId,
+            occurredAt: item.occurredAt.millisecondsSinceEpoch,
+            note: Value(item.note),
+            valueStatus:
+                Value(item.type == 'income' ? 'not_applicable' : 'normal'),
+            recurringRuleId: Value(matchedRuleId),
+            billingPeriod: Value(
+              matchedRuleId != null ? monthKeyOf(item.occurredAt) : null,
+            ),
+            source: Value(source),
+            externalFingerprint: Value(item.externalFingerprint),
+            importBatchId: Value(batchId),
+            createdAt: nowMs,
+            updatedAt: nowMs,
+          ),
+        );
+        await _recordOutbox('transactions', txId, 'upsert', nowMs);
+      }
+    });
+
+    return (
+      batchId: batchId,
+      importedCount: items.length,
+      createdRecurringCount: createdRecurring,
+    );
+  }
+
+  // ---------------------------------------------------------------------------
   // PREFERENCES
   // ---------------------------------------------------------------------------
 
@@ -988,6 +1144,7 @@ class AppDatabase extends _$AppDatabase {
     bool? hapticsEnabled,
     bool? launchToEntry,
     String? themeMode,
+    bool? onboardingCompleted,
   }) async {
     final nowMs = DateTime.now().millisecondsSinceEpoch;
     await (update(userPreferences)..where((t) => t.id.equals(1))).write(
@@ -1003,6 +1160,9 @@ class AppDatabase extends _$AppDatabase {
             : const Value.absent(),
         themeMode:
             themeMode != null ? Value(themeMode) : const Value.absent(),
+        onboardingCompleted: onboardingCompleted != null
+            ? Value(onboardingCompleted)
+            : const Value.absent(),
         updatedAt: Value(nowMs),
       ),
     );

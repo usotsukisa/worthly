@@ -1,10 +1,12 @@
-import 'package:material_ui/material_ui.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:material_ui/material_ui.dart';
 import '../../core/domain/insights_engine.dart';
 import '../../core/theme/worthly_colors.dart';
 import '../../core/utils/money_format.dart';
 import '../../providers/app_providers.dart';
+import '../import_csv/csv_import_sheet.dart';
 import '../recurring/recurring_sheet.dart';
+import '../shortcut/shortcut_confirm_sheet.dart';
 import 'budget_dialog.dart';
 
 class SettingsScreen extends ConsumerWidget {
@@ -166,7 +168,7 @@ class SettingsScreen extends ConsumerWidget {
         ),
         const SizedBox(height: 16),
 
-        // Data Group
+        // Import & Shortcut Group
         Container(
           decoration: BoxDecoration(
             color: c.surface,
@@ -176,6 +178,26 @@ class SettingsScreen extends ConsumerWidget {
           clipBehavior: Clip.antiAlias,
           child: Column(
             children: [
+              _SettingsNavRow(
+                label: '微信 / 支付宝账单导入',
+                trailing: '',
+                onTap: () => showCsvImportSheet(context),
+              ),
+              Divider(height: 1, color: c.border),
+              _SettingsNavRow(
+                label: '快捷指令',
+                trailing: '',
+                onTap: () => showShortcutGuideSheet(context),
+              ),
+              Divider(height: 1, color: c.border),
+              _SettingsNavRow(
+                label: '首次引导',
+                labelColor: c.textSecondary,
+                trailing: '',
+                onTap: () =>
+                    db.updatePreferences(onboardingCompleted: false),
+              ),
+              Divider(height: 1, color: c.border),
               _SettingsNavRow(
                 label: '重置示例数据',
                 labelColor: c.textSecondary,
