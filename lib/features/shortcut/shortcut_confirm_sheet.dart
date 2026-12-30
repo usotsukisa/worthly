@@ -1,4 +1,3 @@
-import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 import '../../core/domain/magnitude_scale_engine.dart';
@@ -10,7 +9,8 @@ import '../../core/utils/money_format.dart';
 import '../../providers/app_providers.dart';
 import 'deep_link_parser.dart';
 
-/// Shows a 1-second pre-filled confirmation dialog triggered by a shortcut URL.
+/// Shows a 1-second pre-filled confirmation dialog triggered transparently
+/// when an external system shortcut or widget opens a `worthly://` link.
 Future<void> showShortcutConfirmDialog(
   BuildContext context,
   QuickAddDeepLink link,
@@ -18,16 +18,6 @@ Future<void> showShortcutConfirmDialog(
   return showDialog<void>(
     context: context,
     builder: (_) => _ShortcutConfirmDialog(link: link),
-  );
-}
-
-/// Shows minimal shortcut configuration & instant test sheet from Settings.
-Future<void> showShortcutGuideSheet(BuildContext context) {
-  return showModalBottomSheet<void>(
-    context: context,
-    isScrollControlled: true,
-    useSafeArea: true,
-    builder: (_) => const _ShortcutGuideSheet(),
   );
 }
 
@@ -239,132 +229,3 @@ class _ShortcutConfirmDialogState
   }
 }
 
-class _ShortcutGuideSheet extends StatelessWidget {
-  const _ShortcutGuideSheet();
-
-  static const _template =
-      'worthly://quick-add?amount=金额&merchant=商户';
-
-  @override
-  Widget build(BuildContext context) {
-    final c = context.colors;
-    return Padding(
-      padding: const EdgeInsets.fromLTRB(20, 18, 20, 24),
-      child: Column(
-        mainAxisSize: MainAxisSize.min,
-        crossAxisAlignment: CrossAxisAlignment.stretch,
-        children: [
-          Row(
-            mainAxisAlignment: MainAxisAlignment.spaceBetween,
-            children: [
-              Text(
-                '快捷指令',
-                style: TextStyle(
-                  fontSize: 16.5,
-                  fontWeight: FontWeight.w600,
-                  color: c.textPrimary,
-                ),
-              ),
-              IconButton(
-                onPressed: () => Navigator.of(context).pop(),
-                icon: Icon(Icons.close_rounded,
-                    size: 18, color: c.textSecondary),
-                visualDensity: VisualDensity.compact,
-              ),
-            ],
-          ),
-          const SizedBox(height: 10),
-          Container(
-            padding: const EdgeInsets.all(14),
-            decoration: BoxDecoration(
-              color: c.canvas,
-              borderRadius: BorderRadius.circular(16),
-              border: Border.all(color: c.border),
-            ),
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Text(
-                  '支持在系统快捷指令、轻点背面或桌面小组件中通过以下链接直达记账：',
-                  style: TextStyle(fontSize: 12, color: c.textSecondary),
-                ),
-                const SizedBox(height: 10),
-                Container(
-                  width: double.infinity,
-                  padding: const EdgeInsets.all(10),
-                  decoration: BoxDecoration(
-                    color: c.surface,
-                    borderRadius: BorderRadius.circular(10),
-                  ),
-                  child: Text(
-                    _template,
-                    style: TextStyle(
-                      fontSize: 12,
-                      color: c.brand,
-                      fontFeatures: const [FontFeature.tabularFigures()],
-                    ),
-                  ),
-                ),
-              ],
-            ),
-          ),
-          const SizedBox(height: 14),
-          Row(
-            children: [
-              Expanded(
-                child: TextButton(
-                  onPressed: () async {
-                    await Clipboard.setData(const ClipboardData(text: _template));
-                    if (!context.mounted) return;
-                    ScaffoldMessenger.of(context).showSnackBar(
-                      const SnackBar(
-                        content: Text('已复制链接模板'),
-                        duration: Duration(milliseconds: 1200),
-                      ),
-                    );
-                  },
-                  style: TextButton.styleFrom(
-                    backgroundColor: c.surfaceSubtle,
-                    foregroundColor: c.textPrimary,
-                    padding: const EdgeInsets.symmetric(vertical: 12),
-                    shape: RoundedRectangleBorder(
-                      borderRadius: BorderRadius.circular(12),
-                    ),
-                  ),
-                  child: const Text('复制模板', style: TextStyle(fontSize: 13)),
-                ),
-              ),
-              const SizedBox(width: 8),
-              Expanded(
-                child: FilledButton(
-                  onPressed: () {
-                    final parsed = DeepLinkParser.parse(
-                      Uri.parse(DeepLinkParser.sampleQuickAddUrl),
-                    );
-                    Navigator.of(context).pop();
-                    if (parsed is QuickAddDeepLink) {
-                      showShortcutConfirmDialog(context, parsed);
-                    }
-                  },
-                  style: FilledButton.styleFrom(
-                    backgroundColor: c.brandStrong,
-                    foregroundColor: c.brandFg,
-                    padding: const EdgeInsets.symmetric(vertical: 12),
-                    shape: RoundedRectangleBorder(
-                      borderRadius: BorderRadius.circular(12),
-                    ),
-                  ),
-                  child: const Text(
-                    '模拟唤起',
-                    style:
-                        TextStyle(fontSize: 13, fontWeight: FontWeight.w600),
-                  ),
-                ),
-              ),
-            ],
-          ),
-        ],
-      ),
-    );
-  }
-}

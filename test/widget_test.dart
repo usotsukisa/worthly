@@ -5,6 +5,8 @@ import 'package:material_ui/material_ui.dart';
 import 'package:worthly/app.dart';
 import 'package:worthly/core/database/app_database.dart';
 import 'package:worthly/features/insights/insights_screen.dart';
+import 'package:worthly/features/shortcut/deep_link_parser.dart';
+import 'package:worthly/features/shortcut/shortcut_confirm_sheet.dart';
 import 'package:worthly/providers/app_providers.dart';
 
 void main() {
@@ -107,12 +109,19 @@ void main() {
     expect(await db.getActiveTransactions(), isEmpty);
     expect(await db.select(db.wishlistItems).get(), isEmpty);
 
-    // Open Settings -> 快捷指令 -> 模拟唤起 -> 确认入账
+    // Settings keeps system shortcut deep-linking transparent (no dev menu row)
     await tester.tap(find.text('我的'));
     await tester.pumpAndSettle();
-    await tester.tap(find.text('快捷指令'));
-    await tester.pumpAndSettle();
-    await tester.tap(find.text('模拟唤起'));
+    expect(find.text('快捷指令'), findsNothing);
+
+    // Background deep-link confirmation still triggers seamlessly when invoked
+    final parsed =
+        DeepLinkParser.parse(Uri.parse(DeepLinkParser.sampleQuickAddUrl));
+    expect(parsed, isA<QuickAddDeepLink>());
+    showShortcutConfirmDialog(
+      tester.element(find.byType(Scaffold).first),
+      parsed as QuickAddDeepLink,
+    );
     await tester.pumpAndSettle();
     expect(find.text('确认入账'), findsOneWidget);
 

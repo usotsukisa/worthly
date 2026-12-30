@@ -8,7 +8,6 @@ import '../app_update/app_update_sheet.dart';
 import '../backup/backup_sync_sheet.dart';
 import '../import_csv/csv_import_sheet.dart';
 import '../recurring/recurring_sheet.dart';
-import '../shortcut/shortcut_confirm_sheet.dart';
 import 'budget_dialog.dart';
 
 class SettingsScreen extends ConsumerWidget {
@@ -190,12 +189,6 @@ class SettingsScreen extends ConsumerWidget {
                 label: '微信 / 支付宝账单导入',
                 trailing: '',
                 onTap: () => showCsvImportSheet(context),
-              ),
-              Divider(height: 1, color: c.border),
-              _SettingsNavRow(
-                label: '快捷指令',
-                trailing: '',
-                onTap: () => showShortcutGuideSheet(context),
               ),
               Divider(height: 1, color: c.border),
               _SettingsNavRow(
