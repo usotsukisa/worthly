@@ -1,0 +1,172 @@
+import 'package:material_ui/material_ui.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'core/theme/worthly_colors.dart';
+import 'core/theme/worthly_theme.dart';
+import 'features/insights/insights_screen.dart';
+import 'features/ledger/ledger_screen.dart';
+import 'features/quick_entry/quick_entry_sheet.dart';
+import 'features/settings/settings_screen.dart';
+import 'features/wishlist/wishlist_screen.dart';
+import 'providers/app_providers.dart';
+
+class WorthlyApp extends ConsumerWidget {
+  const WorthlyApp({super.key});
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final prefs = ref.watch(preferencesStreamProvider).value;
+    final themeMode = switch (prefs?.themeMode) {
+      'dark' => ThemeMode.dark,
+      'system' => ThemeMode.system,
+      _ => ThemeMode.light,
+    };
+
+    return MaterialApp(
+      title: 'Worthly 衡值',
+      debugShowCheckedModeBanner: false,
+      theme: WorthlyTheme.light(),
+      darkTheme: WorthlyTheme.dark(),
+      themeMode: themeMode,
+      home: const _WorthlyShell(),
+    );
+  }
+}
+
+class _WorthlyShell extends ConsumerStatefulWidget {
+  const _WorthlyShell();
+
+  @override
+  ConsumerState<_WorthlyShell> createState() => _WorthlyShellState();
+}
+
+class _WorthlyShellState extends ConsumerState<_WorthlyShell> {
+  bool _launchedQuickEntry = false;
+
+  @override
+  void initState() {
+    super.initState();
+    WidgetsBinding.instance.addPostFrameCallback((_) async {
+      final prefs = await ref.read(databaseProvider).getPreferences();
+      if ((prefs?.launchToEntry ?? false) && !_launchedQuickEntry && mounted) {
+        _launchedQuickEntry = true;
+        await showQuickEntrySheet(context);
+      }
+    });
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final c = context.colors;
+    final tabIndex = ref.watch(activeTabProvider);
+
+    return Scaffold(
+      backgroundColor: c.canvas,
+      body: SafeArea(
+        bottom: false,
+        child: IndexedStack(
+          index: tabIndex,
+          children: const [
+            LedgerScreen(),
+            InsightsScreen(),
+            WishlistScreen(),
+            SettingsScreen(),
+          ],
+        ),
+      ),
+      floatingActionButtonLocation: FloatingActionButtonLocation.centerDocked,
+      floatingActionButton: GestureDetector(
+        onLongPress: () => showQuickEntrySheet(context, initialAiMode: true),
+        child: FloatingActionButton(
+          elevation: 3,
+          backgroundColor: c.brandStrong,
+          foregroundColor: c.brandFg,
+          shape: const CircleBorder(),
+          tooltip: '记一笔',
+          onPressed: () => showQuickEntrySheet(context),
+          child: const Icon(Icons.add_rounded, size: 28),
+        ),
+      ),
+      bottomNavigationBar: BottomAppBar(
+        height: 64,
+        padding: EdgeInsets.zero,
+        color: c.surface,
+        surfaceTintColor: Colors.transparent,
+        elevation: 0,
+        child: Container(
+          decoration: BoxDecoration(
+            border: Border(top: BorderSide(color: c.border)),
+          ),
+          child: Row(
+            children: [
+              _NavItem(
+                icon: Icons.format_list_bulleted_rounded,
+                label: '账单',
+                active: tabIndex == 0,
+                onTap: () => ref.read(activeTabProvider.notifier).select(0),
+              ),
+              _NavItem(
+                icon: Icons.bar_chart_rounded,
+                label: '统计',
+                active: tabIndex == 1,
+                onTap: () => ref.read(activeTabProvider.notifier).select(1),
+              ),
+              const SizedBox(width: 64),
+              _NavItem(
+                icon: Icons.star_outline_rounded,
+                label: '心愿',
+                active: tabIndex == 2,
+                onTap: () => ref.read(activeTabProvider.notifier).select(2),
+              ),
+              _NavItem(
+                icon: Icons.tune_rounded,
+                label: '我的',
+                active: tabIndex == 3,
+                onTap: () => ref.read(activeTabProvider.notifier).select(3),
+              ),
+            ],
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+class _NavItem extends StatelessWidget {
+  const _NavItem({
+    required this.icon,
+    required this.label,
+    required this.active,
+    required this.onTap,
+  });
+
+  final IconData icon;
+  final String label;
+  final bool active;
+  final VoidCallback onTap;
+
+  @override
+  Widget build(BuildContext context) {
+    final c = context.colors;
+    final color = active ? c.brand : c.textTertiary;
+    return Expanded(
+      child: InkWell(
+        onTap: onTap,
+        child: Column(
+          mainAxisAlignment: MainAxisAlignment.center,
+          children: [
+            Icon(icon, size: 22, color: color),
+            const SizedBox(height: 3),
+            Text(
+              label,
+              style: TextStyle(
+                fontSize: 10.5,
+                fontWeight: active ? FontWeight.w600 : FontWeight.w500,
+                color: color,
+              ),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+}
