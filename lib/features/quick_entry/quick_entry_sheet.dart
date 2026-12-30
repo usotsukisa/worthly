@@ -36,6 +36,7 @@ class _QuickEntrySheetState extends ConsumerState<_QuickEntrySheet> {
   String _expr = '';
   late String _categoryId;
   int _dateOffsetDays = 0; // 0 today, 1 yesterday, 2 day before
+  DateTime? _customDate;
   String _cycle = 'once'; // once | monthly | yearly
   int _lastTierLevel = 1;
 
@@ -55,6 +56,58 @@ class _QuickEntrySheetState extends ConsumerState<_QuickEntrySheet> {
     _noteController.dispose();
     _aiController.dispose();
     super.dispose();
+  }
+
+  DateTime get _targetDate {
+    if (_customDate != null) return _customDate!;
+    return DateTime.now().subtract(Duration(days: _dateOffsetDays));
+  }
+
+  Future<void> _pickCustomDate() async {
+    final now = DateTime.now();
+    final picked = await showDatePicker(
+      context: context,
+      initialDate: _targetDate,
+      firstDate: DateTime(2018, 1, 1),
+      lastDate: now.add(const Duration(days: 1)),
+    );
+    if (picked == null || !mounted) return;
+    setState(() {
+      _customDate = DateTime(
+        picked.year,
+        picked.month,
+        picked.day,
+        now.hour,
+        now.minute,
+      );
+    });
+  }
+
+  void _cycleOrPickDate() {
+    if (_customDate != null) {
+      setState(() {
+        _customDate = null;
+        _dateOffsetDays = 0;
+      });
+      return;
+    }
+    if (_dateOffsetDays < 2) {
+      setState(() => _dateOffsetDays++);
+    } else {
+      _pickCustomDate();
+    }
+  }
+
+  String _formatDatePillLabel() {
+    if (_customDate != null) {
+      final now = DateTime.now();
+      if (_customDate!.year != now.year) {
+        return '${_customDate!.year}/${_customDate!.month}/${_customDate!.day}';
+      }
+      return '${_customDate!.month}月${_customDate!.day}日';
+    }
+    const labels = ['今天', '昨天', '前天'];
+    return labels[_dateOffsetDays];
   }
 
   int get _monthlyBudgetCents =>
@@ -108,8 +161,7 @@ class _QuickEntrySheetState extends ConsumerState<_QuickEntrySheet> {
     final cents = QuickExpressionParser.evalExprToCents(_expr);
     if (cents <= 0) return;
 
-    final now = DateTime.now();
-    final occurredAt = now.subtract(Duration(days: _dateOffsetDays));
+    final occurredAt = _targetDate;
     final categories = ref.read(categoriesStreamProvider).value ?? [];
     final catName = categories
             .where((c) => c.id == _categoryId)
@@ -220,8 +272,7 @@ class _QuickEntrySheetState extends ConsumerState<_QuickEntrySheet> {
             _ => c.normal,
           };
 
-    final targetDate = DateTime.now().subtract(Duration(days: _dateOffsetDays));
-    const dateLabels = ['今天', '昨天', '前天'];
+    final targetDate = _targetDate;
     final cycleLabel = switch (_cycle) {
       'monthly' => '每月 ${targetDate.day} 日',
       'yearly' => '每年 ${targetDate.month}/${targetDate.day}',
@@ -301,21 +352,25 @@ class _QuickEntrySheetState extends ConsumerState<_QuickEntrySheet> {
                   children: [
                     InkWell(
                       borderRadius: BorderRadius.circular(12),
-                      onTap: () => setState(
-                          () => _dateOffsetDays = (_dateOffsetDays + 1) % 3),
+                      onTap: _cycleOrPickDate,
+                      onLongPress: _pickCustomDate,
                       child: Container(
                         padding: const EdgeInsets.symmetric(
                             horizontal: 10, vertical: 6),
                         decoration: BoxDecoration(
-                          color: c.surfaceSubtle,
+                          color: _customDate != null
+                              ? c.brandSoft
+                              : c.surfaceSubtle,
                           borderRadius: BorderRadius.circular(12),
                         ),
                         child: Text(
-                          dateLabels[_dateOffsetDays],
+                          _formatDatePillLabel(),
                           style: TextStyle(
                             fontSize: 12,
                             fontWeight: FontWeight.w500,
-                            color: c.textSecondary,
+                            color: _customDate != null
+                                ? c.brand
+                                : c.textSecondary,
                           ),
                         ),
                       ),

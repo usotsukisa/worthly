@@ -9,7 +9,7 @@ class QuickEntryDeepLink extends WorthlyDeepLink {
   final bool aiMode;
 }
 
-/// Opens 1-second pre-filled confirmation sheet (used by iOS Shortcuts / Android Tasker).
+/// Opens 1-second pre-filled confirmation sheet (used by iOS Shortcuts, Android deep links, and auto-record confirmation).
 class QuickAddDeepLink extends WorthlyDeepLink {
   const QuickAddDeepLink({
     required this.amountCents,
@@ -17,6 +17,9 @@ class QuickAddDeepLink extends WorthlyDeepLink {
     required this.categoryId,
     required this.type,
     required this.cycle,
+    this.occurredAt,
+    this.source = 'shortcut',
+    this.externalFingerprint,
   });
 
   final int amountCents;
@@ -24,6 +27,9 @@ class QuickAddDeepLink extends WorthlyDeepLink {
   final String categoryId;
   final String type; // expense | income
   final String cycle; // once | monthly | yearly
+  final DateTime? occurredAt;
+  final String source;
+  final String? externalFingerprint;
 }
 
 /// Parses `worthly://` URLs from iOS Shortcuts, Android intents, and Home Widgets.

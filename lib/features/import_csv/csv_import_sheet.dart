@@ -1,3 +1,4 @@
+import 'dart:io';
 import 'dart:isolate';
 import 'dart:typed_data';
 import 'package:file_picker/file_picker.dart';
@@ -38,10 +39,13 @@ class _CsvImportSheetState extends ConsumerState<_CsvImportSheet> {
       _errorMsg = null;
     });
     try {
-      final files = await FilePicker.pickFiles(
-        type: FileType.custom,
-        allowedExtensions: const ['csv', 'txt'],
-      );
+      // Android OEM SAF pickers frequently gray out .csv under FileType.custom MIME filters.
+      final files = Platform.isAndroid
+          ? await FilePicker.pickFiles(type: FileType.any)
+          : await FilePicker.pickFiles(
+              type: FileType.custom,
+              allowedExtensions: const ['csv', 'txt'],
+            );
       if (files.isEmpty) {
         if (mounted) setState(() => _parsing = false);
         return;

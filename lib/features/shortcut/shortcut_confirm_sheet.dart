@@ -50,37 +50,53 @@ class _ShortcutConfirmDialogState
   }
 
   Future<void> _confirm() async {
-    final now = DateTime.now();
+    final messenger = ScaffoldMessenger.of(context);
+    final occurredAt = widget.link.occurredAt ?? DateTime.now();
     final cats = ref.read(categoriesStreamProvider).value ?? [];
     final catName =
         cats.where((c) => c.id == _categoryId).map((c) => c.name).firstOrNull ??
             '';
     final note = _noteCtrl.text.trim();
+    final resolvedNote = note.isNotEmpty ? note : catName;
     final prefs = ref.read(preferencesStreamProvider).value;
+    final db = ref.read(databaseProvider);
 
-    await ref.read(databaseProvider).addTransaction(
-          type: widget.link.type,
-          amountCents: widget.link.amountCents,
-          categoryId: _categoryId,
-          occurredAt: now,
-          note: note.isNotEmpty ? note : catName,
-          source: 'shortcut',
-          cycle: widget.link.cycle,
-        );
+    if (widget.link.source == 'auto_notification' &&
+        widget.link.externalFingerprint != null) {
+      await db.addAutoRecordedTransaction(
+        type: widget.link.type,
+        amountCents: widget.link.amountCents,
+        categoryId: _categoryId,
+        occurredAt: occurredAt,
+        note: resolvedNote,
+        externalFingerprint: widget.link.externalFingerprint!,
+      );
+    } else {
+      await db.addTransaction(
+        type: widget.link.type,
+        amountCents: widget.link.amountCents,
+        categoryId: _categoryId,
+        occurredAt: occurredAt,
+        note: resolvedNote,
+        source: widget.link.source,
+        cycle: widget.link.cycle,
+        externalFingerprint: widget.link.externalFingerprint,
+      );
+    }
 
     final tier = MagnitudeScaleEngine.computeSensoryTier(
       widget.link.amountCents,
       monthlyBudgetCents: prefs?.defaultMonthlyBudgetCents ?? 0,
     );
-    await MagnitudeHapticsService.instance.triggerCommit(
+    MagnitudeHapticsService.instance.triggerCommit(
       tier,
       enabled: prefs?.hapticsEnabled ?? true,
     );
-    ref.read(activeMonthProvider.notifier).setMonth(monthKeyOf(now));
+    ref.read(activeMonthProvider.notifier).setMonth(monthKeyOf(occurredAt));
 
     if (!mounted) return;
     Navigator.of(context).pop();
-    ScaffoldMessenger.of(context).showSnackBar(
+    messenger.showSnackBar(
       SnackBar(
         content: Text('已入账 ${formatMoneyPlain(widget.link.amountCents)}'),
         duration: const Duration(milliseconds: 1300),

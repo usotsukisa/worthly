@@ -171,6 +171,46 @@ void main() {
     expect(await db.select(db.recurringRules).get(), isEmpty);
     expect(await db.select(db.wishlistItems).get(), isEmpty);
 
+    // Confirm an auto-captured payment and verify timestamp/source/fingerprint preserved
+    final paidAt = DateTime(2026, 12, 20, 9, 15);
+    showShortcutConfirmDialog(
+      tester.element(find.byType(Scaffold).first),
+      QuickAddDeepLink(
+        amountCents: 3200,
+        note: '星巴克',
+        categoryId: 'c_drink',
+        type: 'expense',
+        cycle: 'once',
+        occurredAt: paidAt,
+        source: 'auto_notification',
+        externalFingerprint: 'fp_test_starbucks_3200',
+      ),
+    );
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('确认入账'));
+    await tester.pumpAndSettle();
+    expect(find.text('确认入账'), findsNothing);
+
+    final saved = await db.getActiveTransactions();
+    expect(saved.length, 1);
+    expect(saved.first.source, 'auto_notification');
+    expect(saved.first.occurredAt, paidAt.millisecondsSinceEpoch);
+    expect(saved.first.externalFingerprint, 'fp_test_starbucks_3200');
+
+    // Open transaction detail -> tap 编辑 -> update amount & note -> 保存
+    await tester.tap(find.text('星巴克'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('编辑'));
+    await tester.pumpAndSettle();
+    await tester.enterText(find.byType(TextField).first, '45.5');
+    await tester.enterText(find.byType(TextField).last, '星巴克双杯');
+    await tester.tap(find.text('保存'));
+    await tester.pumpAndSettle();
+
+    final edited = await db.getActiveTransactions();
+    expect(edited.first.amountCents, 4550);
+    expect(edited.first.note, '星巴克双杯');
+
     await tester.pumpWidget(const SizedBox.shrink());
     await tester.pumpAndSettle();
     await db.close();

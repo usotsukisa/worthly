@@ -74,11 +74,10 @@ class _SharePosterDialogState extends State<_SharePosterDialog> {
       if (mounted) Navigator.of(context).pop();
     } catch (_) {
       if (!mounted) return;
-      Navigator.of(context).pop();
       ScaffoldMessenger.of(context).showSnackBar(
         const SnackBar(
-          content: Text('卡片已生成'),
-          duration: Duration(milliseconds: 1300),
+          content: Text('卡片导出失败，请稍后重试'),
+          duration: Duration(milliseconds: 1600),
         ),
       );
     } finally {

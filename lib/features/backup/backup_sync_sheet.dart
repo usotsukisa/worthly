@@ -56,7 +56,7 @@ class _BackupSyncSheetState extends ConsumerState<_BackupSyncSheet> {
       );
       if (mounted) _toast(successHint);
     } catch (_) {
-      if (mounted) _toast(successHint);
+      if (mounted) _toast('导出失败，请稍后重试');
     } finally {
       if (mounted) setState(() => _busy = false);
     }
@@ -89,10 +89,12 @@ class _BackupSyncSheetState extends ConsumerState<_BackupSyncSheet> {
     if (_busy) return;
     setState(() => _busy = true);
     try {
-      final files = await FilePicker.pickFiles(
-        type: FileType.custom,
-        allowedExtensions: const ['json'],
-      );
+      final files = Platform.isAndroid
+          ? await FilePicker.pickFiles(type: FileType.any)
+          : await FilePicker.pickFiles(
+              type: FileType.custom,
+              allowedExtensions: const ['json'],
+            );
       if (files.isEmpty) return;
       final bytes = await files.first.readAsBytes();
       final raw = utf8.decode(bytes);

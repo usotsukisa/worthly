@@ -189,6 +189,136 @@ class _WishlistScreenState extends ConsumerState<WishlistScreen> {
     priceCtrl.dispose();
   }
 
+  Future<void> _openEditWishDialog(WishlistItemRow wish) async {
+    final titleCtrl = TextEditingController(text: wish.title);
+    final priceCtrl = TextEditingController(
+      text: wish.priceCents % 100 == 0
+          ? '${wish.priceCents ~/ 100}'
+          : (wish.priceCents / 100).toStringAsFixed(2),
+    );
+    var isPrimary = wish.isPrimary;
+    final isActive = wish.status == 'active';
+
+    await showDialog<void>(
+      context: context,
+      builder: (ctx) {
+        final c = ctx.colors;
+        return StatefulBuilder(
+          builder: (ctx, setModalState) => Dialog(
+            insetPadding: const EdgeInsets.symmetric(horizontal: 24),
+            backgroundColor: c.surface,
+            child: Padding(
+              padding: const EdgeInsets.all(20),
+              child: Column(
+                mainAxisSize: MainAxisSize.min,
+                crossAxisAlignment: CrossAxisAlignment.stretch,
+                children: [
+                  Row(
+                    mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                    children: [
+                      Text('编辑心愿',
+                          style: TextStyle(
+                              fontSize: 16,
+                              fontWeight: FontWeight.w600,
+                              color: c.textPrimary)),
+                      IconButton(
+                        onPressed: () => Navigator.of(ctx).pop(),
+                        icon: Icon(Icons.close_rounded,
+                            size: 18, color: c.textSecondary),
+                        visualDensity: VisualDensity.compact,
+                      ),
+                    ],
+                  ),
+                  const SizedBox(height: 12),
+                  TextField(
+                    controller: titleCtrl,
+                    decoration: _inputDeco(c, '物品或体验名称'),
+                  ),
+                  const SizedBox(height: 10),
+                  TextField(
+                    controller: priceCtrl,
+                    keyboardType:
+                        const TextInputType.numberWithOptions(decimal: true),
+                    decoration: _inputDeco(c, '参考价格（元）'),
+                  ),
+                  if (isActive) ...[
+                    const SizedBox(height: 8),
+                    CheckboxListTile(
+                      value: isPrimary,
+                      onChanged: (v) =>
+                          setModalState(() => isPrimary = v ?? false),
+                      title: Text('设为主要心愿',
+                          style:
+                              TextStyle(fontSize: 13, color: c.textSecondary)),
+                      contentPadding: EdgeInsets.zero,
+                      controlAffinity: ListTileControlAffinity.leading,
+                      dense: true,
+                    ),
+                  ],
+                  const SizedBox(height: 14),
+                  Row(
+                    children: [
+                      TextButton(
+                        onPressed: () async {
+                          await ref
+                              .read(databaseProvider)
+                              .softDeleteWishlistItem(wish.id);
+                          if (ctx.mounted) Navigator.of(ctx).pop();
+                        },
+                        style: TextButton.styleFrom(
+                          backgroundColor: c.surfaceSubtle,
+                          foregroundColor: c.avoidable,
+                          padding: const EdgeInsets.symmetric(
+                              horizontal: 14, vertical: 12),
+                          shape: RoundedRectangleBorder(
+                            borderRadius: BorderRadius.circular(12),
+                          ),
+                        ),
+                        child: const Text('删除', style: TextStyle(fontSize: 13)),
+                      ),
+                      const SizedBox(width: 8),
+                      Expanded(
+                        child: FilledButton(
+                          onPressed: () async {
+                            final title = titleCtrl.text.trim();
+                            final price = double.tryParse(priceCtrl.text.trim());
+                            if (title.isEmpty || price == null || price <= 0) {
+                              return;
+                            }
+                            await ref.read(databaseProvider).updateWishlistItem(
+                                  wishId: wish.id,
+                                  title: title,
+                                  priceCents: (price * 100).round(),
+                                  isPrimary: isActive ? isPrimary : null,
+                                );
+                            if (ctx.mounted) Navigator.of(ctx).pop();
+                          },
+                          style: FilledButton.styleFrom(
+                            backgroundColor: c.brandStrong,
+                            foregroundColor: c.brandFg,
+                            padding: const EdgeInsets.symmetric(vertical: 12),
+                            shape: RoundedRectangleBorder(
+                              borderRadius: BorderRadius.circular(12),
+                            ),
+                          ),
+                          child: const Text('保存',
+                              style: TextStyle(
+                                  fontSize: 13.5, fontWeight: FontWeight.w600)),
+                        ),
+                      ),
+                    ],
+                  ),
+                ],
+              ),
+            ),
+          ),
+        );
+      },
+    );
+    titleCtrl.dispose();
+    priceCtrl.dispose();
+  }
+
   InputDecoration _inputDeco(WorthlyColors c, String hint) {
     return InputDecoration(
       hintText: hint,
@@ -286,53 +416,57 @@ class _WishlistScreenState extends ConsumerState<WishlistScreen> {
                 child: Row(
                   children: [
                     Expanded(
-                      child: Column(
-                        crossAxisAlignment: CrossAxisAlignment.start,
-                        children: [
-                          Row(
-                            children: [
-                              Flexible(
-                                child: Text(
-                                  w.title,
-                                  maxLines: 1,
-                                  overflow: TextOverflow.ellipsis,
-                                  style: TextStyle(
-                                    fontSize: 14.5,
-                                    fontWeight: FontWeight.w600,
-                                    color: c.textPrimary,
-                                  ),
-                                ),
-                              ),
-                              if (w.isPrimary) ...[
-                                const SizedBox(width: 6),
-                                Container(
-                                  padding: const EdgeInsets.symmetric(
-                                      horizontal: 6, vertical: 2),
-                                  decoration: BoxDecoration(
-                                    color: c.brandSoft,
-                                    borderRadius: BorderRadius.circular(6),
-                                  ),
+                      child: InkWell(
+                        borderRadius: BorderRadius.circular(10),
+                        onTap: () => _openEditWishDialog(w),
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: [
+                            Row(
+                              children: [
+                                Flexible(
                                   child: Text(
-                                    '主心愿',
+                                    w.title,
+                                    maxLines: 1,
+                                    overflow: TextOverflow.ellipsis,
                                     style: TextStyle(
-                                      fontSize: 10,
-                                      fontWeight: FontWeight.w500,
-                                      color: c.brand,
+                                      fontSize: 14.5,
+                                      fontWeight: FontWeight.w600,
+                                      color: c.textPrimary,
                                     ),
                                   ),
                                 ),
+                                if (w.isPrimary) ...[
+                                  const SizedBox(width: 6),
+                                  Container(
+                                    padding: const EdgeInsets.symmetric(
+                                        horizontal: 6, vertical: 2),
+                                    decoration: BoxDecoration(
+                                      color: c.brandSoft,
+                                      borderRadius: BorderRadius.circular(6),
+                                    ),
+                                    child: Text(
+                                      '主心愿',
+                                      style: TextStyle(
+                                        fontSize: 10,
+                                        fontWeight: FontWeight.w500,
+                                        color: c.brand,
+                                      ),
+                                    ),
+                                  ),
+                                ],
                               ],
-                            ],
-                          ),
-                          const SizedBox(height: 5),
-                          MoneyText(
-                            cents: w.priceCents,
-                            fontSize: 14,
-                            fontWeight: FontWeight.w500,
-                            compact: true,
-                            color: c.textSecondary,
-                          ),
-                        ],
+                            ),
+                            const SizedBox(height: 5),
+                            MoneyText(
+                              cents: w.priceCents,
+                              fontSize: 14,
+                              fontWeight: FontWeight.w500,
+                              compact: true,
+                              color: c.textSecondary,
+                            ),
+                          ],
+                        ),
                       ),
                     ),
                     if (!w.isPrimary)
@@ -389,27 +523,31 @@ class _WishlistScreenState extends ConsumerState<WishlistScreen> {
               child: Row(
                 children: [
                   Expanded(
-                    child: Column(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      children: [
-                        Text(
-                          w.title,
-                          maxLines: 1,
-                          overflow: TextOverflow.ellipsis,
-                          style: TextStyle(
-                            fontSize: 14.5,
-                            fontWeight: FontWeight.w600,
-                            color: c.textPrimary,
+                    child: InkWell(
+                      borderRadius: BorderRadius.circular(10),
+                      onTap: () => _openEditWishDialog(w),
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          Text(
+                            w.title,
+                            maxLines: 1,
+                            overflow: TextOverflow.ellipsis,
+                            style: TextStyle(
+                              fontSize: 14.5,
+                              fontWeight: FontWeight.w600,
+                              color: c.textPrimary,
+                            ),
                           ),
-                        ),
-                        const SizedBox(height: 4),
-                        MoneyText(
-                          cents: linkedTx?.amountCents ?? w.priceCents,
-                          fontSize: 13.5,
-                          compact: true,
-                          color: c.textSecondary,
-                        ),
-                      ],
+                          const SizedBox(height: 4),
+                          MoneyText(
+                            cents: linkedTx?.amountCents ?? w.priceCents,
+                            fontSize: 13.5,
+                            compact: true,
+                            color: c.textSecondary,
+                          ),
+                        ],
+                      ),
                     ),
                   ),
                   if (linkedTx != null) ...[

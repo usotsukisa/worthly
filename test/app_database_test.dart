@@ -92,4 +92,62 @@ void main() {
     prefs = await db.watchPreferences().first;
     expect(prefs.defaultMonthlyBudgetCents, 0);
   });
+
+  test('updateTransaction edits amount, category, note, and occurredAt',
+      () async {
+    final originalDate = DateTime(2026, 12, 10, 12, 0);
+    final newDate = DateTime(2026, 12, 18, 19, 30);
+    final txId = await db.addTransaction(
+      type: 'expense',
+      amountCents: 2500,
+      categoryId: 'c_food',
+      occurredAt: originalDate,
+      note: '原备注',
+    );
+
+    await db.updateTransaction(
+      txId: txId,
+      amountCents: 3850,
+      categoryId: 'c_drink',
+      note: '改后备注',
+      occurredAt: newDate,
+    );
+
+    final updated = await (db.select(db.transactions)
+          ..where((t) => t.id.equals(txId)))
+        .getSingle();
+    expect(updated.amountCents, 3850);
+    expect(updated.categoryId, 'c_drink');
+    expect(updated.note, '改后备注');
+    expect(updated.occurredAt, newDate.millisecondsSinceEpoch);
+  });
+
+  test('updateWishlistItem and softDeleteWishlistItem mutate wishes cleanly',
+      () async {
+    final wishId = await db.addWishlistItem(
+      title: '旧心愿',
+      priceCents: 50000,
+      isPrimary: false,
+    );
+
+    await db.updateWishlistItem(
+      wishId: wishId,
+      title: '新心愿',
+      priceCents: 89900,
+      isPrimary: true,
+    );
+    var wish = await (db.select(db.wishlistItems)
+          ..where((t) => t.id.equals(wishId)))
+        .getSingle();
+    expect(wish.title, '新心愿');
+    expect(wish.priceCents, 89900);
+    expect(wish.isPrimary, isTrue);
+
+    await db.softDeleteWishlistItem(wishId);
+    wish = await (db.select(db.wishlistItems)
+          ..where((t) => t.id.equals(wishId)))
+        .getSingle();
+    expect(wish.deletedAt, isNotNull);
+    expect(wish.isPrimary, isFalse);
+  });
 }

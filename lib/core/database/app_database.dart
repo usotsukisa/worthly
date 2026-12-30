@@ -938,6 +938,30 @@ class AppDatabase extends _$AppDatabase {
     await _recordOutbox('transactions', txId, 'upsert', nowMs);
   }
 
+  Future<void> updateTransaction({
+    required String txId,
+    int? amountCents,
+    String? categoryId,
+    String? note,
+    DateTime? occurredAt,
+  }) async {
+    final nowMs = DateTime.now().millisecondsSinceEpoch;
+    await (update(transactions)..where((t) => t.id.equals(txId))).write(
+      TransactionsCompanion(
+        amountCents:
+            amountCents != null ? Value(amountCents) : const Value.absent(),
+        categoryId:
+            categoryId != null ? Value(categoryId) : const Value.absent(),
+        note: note != null ? Value(note) : const Value.absent(),
+        occurredAt: occurredAt != null
+            ? Value(occurredAt.millisecondsSinceEpoch)
+            : const Value.absent(),
+        updatedAt: Value(nowMs),
+      ),
+    );
+    await _recordOutbox('transactions', txId, 'upsert', nowMs);
+  }
+
   Future<void> softDeleteTransaction(String txId) async {
     final nowMs = DateTime.now().millisecondsSinceEpoch;
     await (update(transactions)..where((t) => t.id.equals(txId))).write(
@@ -1062,6 +1086,43 @@ class AppDatabase extends _$AppDatabase {
     });
   }
 
+  Future<void> updateWishlistItem({
+    required String wishId,
+    required String title,
+    required int priceCents,
+    bool? isPrimary,
+  }) async {
+    final nowMs = DateTime.now().millisecondsSinceEpoch;
+    await transaction(() async {
+      if (isPrimary == true) {
+        await update(wishlistItems)
+            .write(const WishlistItemsCompanion(isPrimary: Value(false)));
+      }
+      await (update(wishlistItems)..where((t) => t.id.equals(wishId))).write(
+        WishlistItemsCompanion(
+          title: Value(title),
+          priceCents: Value(priceCents),
+          isPrimary:
+              isPrimary != null ? Value(isPrimary) : const Value.absent(),
+          updatedAt: Value(nowMs),
+        ),
+      );
+      await _recordOutbox('wishlist_items', wishId, 'upsert', nowMs);
+    });
+  }
+
+  Future<void> softDeleteWishlistItem(String wishId) async {
+    final nowMs = DateTime.now().millisecondsSinceEpoch;
+    await (update(wishlistItems)..where((t) => t.id.equals(wishId))).write(
+      WishlistItemsCompanion(
+        deletedAt: Value(nowMs),
+        isPrimary: const Value(false),
+        updatedAt: Value(nowMs),
+      ),
+    );
+    await _recordOutbox('wishlist_items', wishId, 'delete', nowMs);
+  }
+
   Future<String> fulfillWishlistItem({
     required String wishId,
     required int actualPaidCents,
@@ -1100,17 +1161,6 @@ class AppDatabase extends _$AppDatabase {
       await _recordOutbox('transactions', txId, 'upsert', nowMs);
     });
     return txId;
-  }
-
-  Future<void> softDeleteWishlistItem(String wishId) async {
-    final nowMs = DateTime.now().millisecondsSinceEpoch;
-    await (update(wishlistItems)..where((t) => t.id.equals(wishId))).write(
-      WishlistItemsCompanion(
-        deletedAt: Value(nowMs),
-        updatedAt: Value(nowMs),
-      ),
-    );
-    await _recordOutbox('wishlist_items', wishId, 'delete', nowMs);
   }
 
   // ---------------------------------------------------------------------------

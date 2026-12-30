@@ -141,6 +141,9 @@ class _WorthlyShellState extends ConsumerState<_WorthlyShell>
             categoryId: pending.categoryId,
             type: pending.type,
             cycle: 'once',
+            occurredAt: pending.occurredAt,
+            source: 'auto_notification',
+            externalFingerprint: pending.fingerprint,
           ),
         );
       }
